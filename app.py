@@ -1,6 +1,8 @@
 from flask import Flask, request, redirect, session, render_template_string
-import json, os, hashlib
+import json, os, hashlib, base64
 from werkzeug.utils import secure_filename
+import psycopg2
+from psycopg2.extras import RealDictCursor
 
 app = Flask(__name__)
 app.secret_key = 'farmerlink-global-secure-2026'
@@ -8,15 +10,95 @@ app.config['UPLOAD_FOLDER'] = 'static/uploads'
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 os.makedirs('data', exist_ok=True)
 DB='data/listings.json'; USERS='data/users.json'; REPORTS='data/reports.json'
+DATABASE_URL = os.environ.get('DATABASE_URL')
+
+# ===== PERMANENT STORAGE - ONLY THIS PART CHANGED =====
+def get_db():
+    return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+
+def init_db():
+    if not DATABASE_URL: return
+    try:
+        conn=get_db(); cur=conn.cursor()
+        cur.execute("CREATE TABLE IF NOT EXISTS listings (id SERIAL PRIMARY KEY, farmer TEXT, phone TEXT, location TEXT, country TEXT, type TEXT, item TEXT, details TEXT, qty TEXT, price TEXT, photo TEXT, status TEXT DEFAULT 'AVAILABLE')")
+        cur.execute("CREATE TABLE IF NOT EXISTS users (phone TEXT PRIMARY KEY, name TEXT, location TEXT, country TEXT, pin TEXT)")
+        cur.execute("CREATE TABLE IF NOT EXISTS reports (id SERIAL PRIMARY KEY, idx INTEGER)")
+        conn.commit(); conn.close()
+    except Exception as e:
+        print("DB init error:", e)
+init_db()
 
 def load(p,d=[]):
-    if os.path.exists(p):
-        try:
-            with open(p) as f: return json.load(f)
-        except: return d
+    # If no DATABASE_URL yet, use old file way so app still works
+    if not DATABASE_URL:
+        if os.path.exists(p):
+            try:
+                with open(p) as f: return json.load(f)
+            except: return d
+        return d
+    # PERMANENT DATABASE WAY
+    try:
+        conn=get_db(); cur=conn.cursor()
+        if p==DB:
+            cur.execute("SELECT * FROM listings WHERE status='AVAILABLE' ORDER BY id ASC")
+            rows=cur.fetchall(); conn.close()
+            # Convert DB rows to same format your pages already use
+            out=[]
+            for r in rows:
+                r=dict(r); out.append({'farmer':r['farmer'],'phone':r['phone'],'location':r['location'],'country':r['country'],'type':r['type'],'item':r['item'],'details':r['details'],'qty':r['qty'],'price':r['price'],'photo':r['photo'],'_db_id':r['id']})
+            return out
+        if p==USERS:
+            cur.execute("SELECT * FROM users")
+            rows=cur.fetchall(); conn.close()
+            return [{'name':dict(r)['name'],'phone':dict(r)['phone'],'location':dict(r)['location'],'country':dict(r)['country'],'pin':dict(r)['pin']} for r in rows]
+        if p==REPORTS:
+            cur.execute("SELECT idx FROM reports")
+            rows=cur.fetchall(); conn.close()
+            return [{'idx':dict(r)['idx']} for r in rows]
+    except Exception as e:
+        print("load error:", e)
+        return d
     return d
+
 def save(p,data):
-    with open(p,'w') as f: json.dump(data,f)
+    if not DATABASE_URL:
+        with open(p,'w') as f: json.dump(data,f)
+        return
+    # For USERS and REPORTS we handle via direct DB in routes, this is fallback
+    # For LISTINGS, save() is not used directly anymore - add/delete use DB
+    try:
+        conn=get_db(); cur=conn.cursor()
+        if p==USERS:
+            for u in data:
+                cur.execute("INSERT INTO users (phone,name,location,country,pin) VALUES (%s,%s,%s,%s,%s) ON CONFLICT (phone) DO UPDATE SET name=EXCLUDED.name, location=EXCLUDED.location, country=EXCLUDED.country, pin=EXCLUDED.pin", (u['phone'],u['name'],u['location'],u['country'],u['pin']))
+        if p==REPORTS:
+            # only save new reports
+            cur.execute("DELETE FROM reports")
+            for r in data:
+                cur.execute("INSERT INTO reports (idx) VALUES (%s)", (r.get('idx',0),))
+        conn.commit(); conn.close()
+    except Exception as e:
+        print("save error:", e)
+
+def save_new_listing(item):
+    if not DATABASE_URL:
+        items=load(DB,[]); items.append(item); save(DB,items); return
+    conn=get_db(); cur=conn.cursor()
+    cur.execute("INSERT INTO listings (farmer,phone,location,country,type,item,details,qty,price,photo,status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'AVAILABLE')", (item['farmer'],item['phone'],item['location'],item['country'],item['type'],item['item'],item['details'],item['qty'],item['price'],item['photo']))
+    conn.commit(); conn.close()
+
+def delete_listing_by_idx(idx):
+    items=load(DB,[])
+    if not (0<=idx<len(items)): return
+    if not DATABASE_URL:
+        del items[idx]; save(DB,items); return
+    db_id=items[idx].get('_db_id')
+    if db_id:
+        conn=get_db(); cur=conn.cursor()
+        cur.execute("DELETE FROM listings WHERE id=%s", (db_id,))
+        conn.commit(); conn.close()
+# ===== END PERMANENT STORAGE =====
+
 def hash_pin(pin): return hashlib.sha256(pin.encode()).hexdigest()
 def clean_phone(ph):
     ph=''.join(filter(str.isdigit,ph))
@@ -46,7 +128,14 @@ button,.btn{display:block;width:100%;font-size:29px;font-weight:bold;background:
 """
 def country_opts(): return "".join([f"<option>{c}</option>" for c in COUNTRIES])
 def listing_card(it, idx=None, can_del=False):
-    img=f"<img src='/{it['photo']}'>" if it.get('photo') else ""
+    # Photo: if it is base64 from DB use directly, if old file path use / + path - same look
+    ph_url = it.get('photo','')
+    if ph_url.startswith('data:'):
+        img=f"<img src='{ph_url}'>"
+    elif ph_url:
+        img=f"<img src='/{ph_url}'>"
+    else:
+        img=""
     ph=clean_phone(it['phone']); cur=CURRENCIES.get(it.get('country','Other 🌍'),'Ksh')
     contact=f"<div class='contact'><a class='call' href='tel:{it['phone']}'>📞 CALL</a><a class='wa' href='https://wa.me/{ph}?text=Hi {it['farmer']}, I saw your {it['item']} on FARMERLINK. I want to buy.' target='_blank'>💬 WHATSAPP</a><a class='sms' href='sms:{it['phone']}'>✉️ SMS</a></div>"
     delbtn=f"<a class='btn del' href='/delete/{idx}'>🗑️ DELETE MY LISTING</a>" if can_del else ""
@@ -121,14 +210,18 @@ def add():
     u=session['user']; photo=""
     f=request.files.get('photo')
     if f and f.filename:
-        fn=secure_filename(f.filename); photo=os.path.join(app.config['UPLOAD_FOLDER'],fn); f.save(photo)
-    items=load(DB,[]); items.append({'farmer':u['name'],'phone':u['phone'],'location':u['location'],'country':u['country'],'type':request.form['type'],'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'photo':photo}); save(DB,items)
+        # PERMANENT PHOTO: save as base64 inside DB, not as file that Render deletes
+        data=f.read()
+        photo="data:image/jpeg;base64,"+base64.b64encode(data).decode()
+    new_item={'farmer':u['name'],'phone':u['phone'],'location':u['location'],'country':u['country'],'type':request.form['type'],'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'photo':photo}
+    save_new_listing(new_item)
     return redirect('/dashboard')
 @app.route('/delete/<int:idx>')
 def delete(idx):
     if 'user' not in session: return redirect('/login-page')
     items=load(DB,[])
-    if 0<=idx<len(items) and items[idx]['phone']==session['user']['phone']: del items[idx]; save(DB,items)
+    if 0<=idx<len(items) and items[idx]['phone']==session['user']['phone']:
+        delete_listing_by_idx(idx)
     return redirect('/dashboard')
 @app.route('/report/<int:idx>')
 def report(idx):
