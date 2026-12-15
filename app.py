@@ -45,12 +45,12 @@ def load(p,d=[]):
             # Convert DB rows to same format your pages already use
             out=[]
             for r in rows:
-                r=dict(r); out.append({'farmer':r['farmer'],'phone':r['phone'],'location':r['location'],'country':r['country'],'type':r['type'],'item':r['item'],'details':r['details'],'qty':r['qty'],'price':r['price'],'photo':r['photo'],'_db_id':r['id']})
+                r=dict(r); out.append({'farmer':r.get('farmer') or '','phone':r.get('phone') or '','location':r.get('location') or '','country':r.get('country') or '','type':r.get('type') or '','item':r.get('item') or '','details':r.get('details') or '','qty':r.get('qty') or '','price':r.get('price') or '','photo':r.get('photo') or '','_db_id':r['id']})
             return out
         if p==USERS:
             cur.execute("SELECT * FROM users")
             rows=cur.fetchall(); conn.close()
-            return [{'name':dict(r)['name'],'phone':dict(r)['phone'],'location':dict(r)['location'],'country':dict(r)['country'],'pin':dict(r)['pin']} for r in rows]
+            return [{'name':dict(r).get('name') or '','phone':dict(r).get('phone') or '','location':dict(r).get('location') or '','country':dict(r).get('country') or '','pin':dict(r).get('pin') or ''} for r in rows]
         if p==REPORTS:
             cur.execute("SELECT idx FROM reports")
             rows=cur.fetchall(); conn.close()
@@ -101,7 +101,8 @@ def delete_listing_by_idx(idx):
 
 def hash_pin(pin): return hashlib.sha256(pin.encode()).hexdigest()
 def clean_phone(ph):
-    ph=''.join(filter(str.isdigit,ph))
+    if not ph: return ""
+    ph=''.join(filter(str.isdigit,str(ph)))
     if ph.startswith('0'): ph='254'+ph[1:]
     return ph
 
@@ -129,18 +130,18 @@ button,.btn{display:block;width:100%;font-size:29px;font-weight:bold;background:
 def country_opts(): return "".join([f"<option>{c}</option>" for c in COUNTRIES])
 def listing_card(it, idx=None, can_del=False):
     # Photo: if it is base64 from DB use directly, if old file path use / + path - same look
-    ph_url = it.get('photo','')
+    ph_url = it.get('photo') or ''
     if ph_url.startswith('data:'):
         img=f"<img src='{ph_url}'>"
     elif ph_url:
         img=f"<img src='/{ph_url}'>"
     else:
         img=""
-    ph=clean_phone(it['phone']); cur=CURRENCIES.get(it.get('country','Other 🌍'),'Ksh')
-    contact=f"<div class='contact'><a class='call' href='tel:{it['phone']}'>📞 CALL</a><a class='wa' href='https://wa.me/{ph}?text=Hi {it['farmer']}, I saw your {it['item']} on FARMERLINK. I want to buy.' target='_blank'>💬 WHATSAPP</a><a class='sms' href='sms:{it['phone']}'>✉️ SMS</a></div>"
+    ph=clean_phone(it.get('phone') or ''); cur=CURRENCIES.get(it.get('country','Other 🌍'),'Ksh')
+    contact=f"<div class='contact'><a class='call' href='tel:{it.get('phone') or ''}'>📞 CALL</a><a class='wa' href='https://wa.me/{ph}?text=Hi {it.get('farmer') or ''}, I saw your {it.get('item') or ''} on FARMERLINK. I want to buy.' target='_blank'>💬 WHATSAPP</a><a class='sms' href='sms:{it.get('phone') or ''}'>✉️ SMS</a></div>"
     delbtn=f"<a class='btn del' href='/delete/{idx}'>🗑️ DELETE MY LISTING</a>" if can_del else ""
     rep=f"<a class='report' href='/report/{idx}'>⚠️ Report This Listing If Fake / Unsafe</a>" if idx is not None else ""
-    return f"<div class='card'>{img}<h2>{it['type']} - {it['item']}</h2><p>👤 {it['farmer']} | 📍 {it['location']} | {it.get('country','')} | ✅ Verified Farmer</p><p>{it['details']}</p><p class='price'>Qty: {it['qty']} | Price: {cur} {it['price']}</p>{contact}{delbtn}{rep}</div>"
+    return f"<div class='card'>{img}<h2>{it.get('type') or ''} - {it.get('item') or ''}</h2><p>👤 {it.get('farmer') or ''} | 📍 {it.get('location') or ''} | {it.get('country') or ''} | ✅ Verified Farmer</p><p>{it.get('details') or ''}</p><p class='price'>Qty: {it.get('qty') or ''} | Price: {cur} {it.get('price') or ''}</p>{contact}{delbtn}{rep}</div>"
 
 @app.route('/')
 def home():
@@ -212,6 +213,8 @@ def add():
     if f and f.filename:
         # PERMANENT PHOTO: save as base64 inside DB, not as file that Render deletes
         data=f.read()
+        if len(data) > 900000:
+            return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>📸 Photo Too Big!</h2><p>Please choose a smaller photo under 1MB and try again. Take a screenshot of your photo or use a smaller image.</p><a class='btn' href='/dashboard'>⬅️ Go Back</a></div></div>")
         photo="data:image/jpeg;base64,"+base64.b64encode(data).decode()
     new_item={'farmer':u['name'],'phone':u['phone'],'location':u['location'],'country':u['country'],'type':request.form['type'],'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'photo':photo}
     save_new_listing(new_item)
