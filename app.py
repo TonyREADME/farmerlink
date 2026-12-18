@@ -157,3 +157,60 @@ def vo():
     if request.form.get('otp')!=session.get('otp'): return render_template_string(S+"<div class='wrap'><div class='card'><h2>Wrong OTP</h2><a class='btn' href='/login-page'>Try Again</a></div></div>")
     session['user']=session.get('temp')
     return redirect('/dashboard')
+
+
+@app.route('/dashboard')
+def dash():
+    if 'user' not in session: return redirect('/login-page')
+    u=session['user'];items=load(DB,[]);my=[x for x in items if x['phone']==u['phone']]
+    cards="".join([card(it,items.index(it),it['phone']==u['phone'],False) for it in items]) or "<p>No listings yet.</p>"
+    h=S+"<div class='header'><h1>Welcome, "+u['name']+"!</h1><p>"+u['country']+" | "+u['location']+"</p><p>My Listings: "+str(len(my))+"</p></div><div class='wrap'><div class='card'><h2>Add Crop To Sell</h2>"
+    h+="<form action='/add' method='post' enctype='multipart/form-data'><label>Type</label><select name='type'><option>Crop</option><option>Animals</option><option>Seeds</option></select><label>Name</label><input name='item' required><label>Details</label><textarea name='details'></textarea><label>Qty</label><input name='qty' required><label>Unit</label><select name='unit'><option>Kg</option><option>90 kg bag</option><option>50 kg bag</option><option>Crate</option><option>Bunch</option></select><label>Grade</label><select name='grade'><option>Grade 1 - Best</option><option>Grade 2 - Good</option><option>Grade 3 - Fair</option></select><label>Harvest Date</label><input name='harvest' type='date'><label>Price</label><input name='price' type='number' required><label>Photo</label><input type='file' name='photo' accept='image/*'><button>ADD FOR SALE</button></form></div>"
+    h+="<h2>Global Market</h2>"+cards+"<a class='btn btn-blue' href='/market'>VIEW MARKET</a><a class='btn btn-yellow' href='/my_orders'>MY ORDERS</a><a class='btn del' href='/logout'>LOG OUT</a></div>"+nav('h')
+    return render_template_string(h)
+@app.route('/market')
+def market():
+    q=request.args.get('search','').lower()
+    items=[x for x in load(DB,[]) if x.get('status2')!='Sold']
+    if q: items=[x for x in items if q in (x.get('item','')+x.get('location','')+x.get('country','')+x.get('farmer','')).lower()]
+    full=load(DB,[])
+    cards="".join([card(it,full.index(it),False,True) for it in items]) or "<p>No products found.</p>"
+    h=S+"<div class='header'><h1>"+T('market')+"</h1><p>Buy From Farmers Anywhere</p></div><div class='wrap'><form method='get' action='/market'><input name='search' placeholder='Search...'><button>"+T('search')+"</button></form>"+cards+"<a class='btn' href='/login-page'>I AM A FARMER</a><a class='btn btn-blue' href='/'>HOME</a></div>"+nav('m')
+    return render_template_string(h)
+@app.route('/order/<int:i>')
+def op(i):
+    it=load(DB,[])[i]
+    h=S+"<div class='wrap'><div class='card'><h2>Order "+it.get('item','')+"</h2><p>From "+it.get('farmer','')+" - "+it.get('price','')+" per "+it.get('unit','Kg')+"</p><form method='post' action='/place_order/"+str(i)+"'><label>Your Name</label><input name='buyer_name' required><label>Your Phone</label><input name='buyer_phone' required><label>How many?</label><input name='want_qty' required><button>PLACE ORDER</button></form></div></div>"
+    return render_template_string(h)
+@app.route('/place_order/<int:i>',methods=['POST'])
+def po(i):
+    o=load(ORDERS,[]);o.append({'listing_id':i,'buyer_name':request.form.get('buyer_name',''),'buyer_phone':request.form.get('buyer_phone',''),'qty':request.form.get('want_qty',''),'status':'Pending','paid':'Not Paid','rating':0});save(ORDERS,o)
+    a=load(ORDERS,[]);oid=a[-1]['id'] if a and a[-1].get('id') is not None else len(a)-1
+    return redirect('/pay/'+str(oid))
+@app.route('/pay/<int:oid>')
+def pay(oid):
+    h=S+"<div class='wrap'><div class='card'><h2>Pay with M-Pesa</h2><p>DEMO M-Pesa - Paybill 522522 | Account FARMERLINK | Till 123456</p><a class='btn' href='/mark_paid/"+str(oid)+"'>I HAVE PAID WITH M-PESA</a><a class='btn btn-blue' href='/my_orders'>Skip - Pay Cash</a></div></div>"
+    return render_template_string(h)
+@app.route('/mark_paid/<int:oid>')
+def mp(oid):
+    o=load(ORDERS,[])
+    for x in o:
+        if str(x.get('id'))==str(oid) or o.index(x)==oid: x['paid']='Paid via M-Pesa'
+    save(ORDERS,o);return redirect('/my_orders')
+@app.route('/my_orders')
+def mo():
+    o=load(ORDERS,[]);items=load(DB,[])
+    h=S+"<div class='header'><h1>MY ORDERS</h1><p>Track - Pending / Accepted / Completed</p></div><div class='wrap'>"
+    if not o: h+="<div class='card'><p>No orders yet.</p></div>"
+    for idx,x in enumerate(o):
+        nm=items[x['listing_id']].get('item','?') if 0<=x['listing_id']<len(items) else "?"
+        oid=x.get('id') if x.get('id') is not None else idx
+        h+="<div class='card'><h2>Order: "+nm+"</h2><p>Buyer: "+x['buyer_name']+" | Qty: "+x['qty']+"</p><p>Status: <b>"+x['status']+"</b> | Payment: <b>"+x['paid']+"</b></p><a class='btn' href='/update_order/"+str(oid)+"/Accepted'>Accept</a><a class='btn btn-blue' href='/update_order/"+str(oid)+"/Completed'>Completed</a><a class='small-link' href='/update_order/"+str(oid)+"/Cancelled'>Cancel</a> <a class='small-link' href='/rate/"+str(oid)+"'>Rate Farmer</a></div>"
+    h+="<a class='btn' href='/market'>Back To Market</a></div>"+nav('o')
+    return render_template_string(h)
+@app.route('/update_order/<int:oid>/<st>')
+def uo(oid,st):
+    o=load(ORDERS,[])
+    for x in o:
+        if str(x.get('id'))==str(oid) or o.index(x)==oid: x['status']=st
+    save(ORDERS,o);return redirect('/my_orders')
