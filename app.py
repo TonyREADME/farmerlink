@@ -8,20 +8,24 @@ app.secret_key = 'farmerlink-global-secure-2026'
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 os.makedirs('data', exist_ok=True)
-DB='data/listings.json'; USERS='data/users.json'; REPORTS='data/reports.json'
+DB='data/listings.json'
+USERS='data/users.json'
+REPORTS='data/reports.json'
 DATABASE_URL = os.environ.get('DATABASE_URL')
 def get_db():
     return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
 def init_db():
     if not DATABASE_URL: return
     try:
-        conn=get_db(); cur=conn.cursor()
+        conn=get_db()
+        cur=conn.cursor()
         cur.execute("CREATE TABLE IF NOT EXISTS listings (id SERIAL PRIMARY KEY, farmer TEXT, phone TEXT, location TEXT, country TEXT, type TEXT, item TEXT, details TEXT, qty TEXT, price TEXT, photo TEXT, status TEXT DEFAULT 'AVAILABLE')")
         cur.execute("CREATE TABLE IF NOT EXISTS users (phone TEXT PRIMARY KEY, name TEXT, location TEXT, country TEXT, pin TEXT)")
         cur.execute("CREATE TABLE IF NOT EXISTS reports (id SERIAL PRIMARY KEY, idx INTEGER)")
         cur.execute("ALTER TABLE listings ADD COLUMN IF NOT EXISTS unit TEXT DEFAULT 'Kg'")
         cur.execute("ALTER TABLE listings ADD COLUMN IF NOT EXISTS status2 TEXT DEFAULT 'Available'")
-        conn.commit(); conn.close()
+        conn.commit()
+        conn.close()
     except Exception as e:
         print("DB init error:", e)
 init_db()
@@ -33,22 +37,45 @@ def load(p,d=[]):
             except: return d
         return d
     try:
-        conn=get_db(); cur=conn.cursor()
+        conn=get_db()
+        cur=conn.cursor()
         if p==DB:
             cur.execute("SELECT * FROM listings ORDER BY id ASC")
-            rows=cur.fetchall(); conn.close()
+            rows=cur.fetchall()
+            conn.close()
             out=[]
             for r in rows:
                 r=dict(r)
-                out.append({'farmer':r.get('farmer') or '','phone':r.get('phone') or '','location':r.get('location') or '','country':r.get('country') or '','type':r.get('type') or '','item':r.get('item') or '','details':r.get('details') or '','qty':r.get('qty') or '','price':r.get('price') or '','photo':r.get('photo') or '','unit':r.get('unit') or 'Kg','status':r.get('status') or 'AVAILABLE','status2':r.get('status2') or 'Available','_db_id':r['id']})
+                one={}
+                one['farmer']=r.get('farmer') or ''
+                one['phone']=r.get('phone') or ''
+                one['location']=r.get('location') or ''
+                one['country']=r.get('country') or ''
+                one['type']=r.get('type') or ''
+                one['item']=r.get('item') or ''
+                one['details']=r.get('details') or ''
+                one['qty']=r.get('qty') or ''
+                one['price']=r.get('price') or ''
+                one['photo']=r.get('photo') or ''
+                one['unit']=r.get('unit') or 'Kg'
+                one['status']=r.get('status') or 'AVAILABLE'
+                one['status2']=r.get('status2') or 'Available'
+                one['_db_id']=r['id']
+                out.append(one)
             return out
         if p==USERS:
             cur.execute("SELECT * FROM users")
-            rows=cur.fetchall(); conn.close()
-            return [{'name':dict(r).get('name') or '','phone':dict(r).get('phone') or '','location':dict(r).get('location') or '','country':dict(r).get('country') or '','pin':dict(r).get('pin') or ''} for r in rows]
+            rows=cur.fetchall()
+            conn.close()
+            out2=[]
+            for r in rows:
+                rr=dict(r)
+                out2.append({'name':rr.get('name') or '','phone':rr.get('phone') or '','location':rr.get('location') or '','country':rr.get('country') or '','pin':rr.get('pin') or ''})
+            return out2
         if p==REPORTS:
             cur.execute("SELECT idx FROM reports")
-            rows=cur.fetchall(); conn.close()
+            rows=cur.fetchall()
+            conn.close()
             return [{'idx':dict(r)['idx']} for r in rows]
     except Exception as e:
         print("load error:", e)
@@ -59,54 +86,78 @@ def save(p,data):
         with open(p,'w') as f: json.dump(data,f)
         return
     try:
-        conn=get_db(); cur=conn.cursor()
+        conn=get_db()
+        cur=conn.cursor()
         if p==USERS:
             for u in data:
-                cur.execute("INSERT INTO users (phone,name,location,country,pin) VALUES (%s,%s,%s,%s,%s) ON CONFLICT (phone) DO UPDATE SET name=EXCLUDED.name, location=EXCLUDED.location, country=EXCLUDED.country, pin=EXCLUDED.pin", (u['phone'],u['name'],u['location'],u['country'],u['pin']))
+                sql="INSERT INTO users (phone,name,location,country,pin) VALUES (%s,%s,%s,%s,%s) "
+                sql+="ON CONFLICT (phone) DO UPDATE SET name=EXCLUDED.name, location=EXCLUDED.location, country=EXCLUDED.country, pin=EXCLUDED.pin"
+                cur.execute(sql, (u['phone'],u['name'],u['location'],u['country'],u['pin']))
         if p==REPORTS:
             cur.execute("DELETE FROM reports")
             for r in data:
                 cur.execute("INSERT INTO reports (idx) VALUES (%s)", (r.get('idx',0),))
-        conn.commit(); conn.close()
+        conn.commit()
+        conn.close()
     except Exception as e:
         print("save error:", e)
 def save_new_listing(item):
     if not DATABASE_URL:
-        items=load(DB,[]); items.append(item); save(DB,items); return
-    conn=get_db(); cur=conn.cursor()
-    cur.execute("INSERT INTO listings (farmer,phone,location,country,type,item,details,qty,price,photo,status,unit,status2) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'AVAILABLE',%s,'Available')", (item['farmer'],item['phone'],item['location'],item['country'],item['type'],item['item'],item['details'],item['qty'],item['price'],item['photo'],item.get('unit','Kg')))
-    conn.commit(); conn.close()
+        items=load(DB,[])
+        items.append(item)
+        save(DB,items)
+        return
+    conn=get_db()
+    cur=conn.cursor()
+    sql="INSERT INTO listings (farmer,phone,location,country,type,item,details,qty,price,photo,status,unit,status2) "
+    sql+="VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'AVAILABLE',%s,'Available')"
+    cur.execute(sql, (item['farmer'],item['phone'],item['location'],item['country'],item['type'],item['item'],item['details'],item['qty'],item['price'],item['photo'],item.get('unit','Kg')))
+    conn.commit()
+    conn.close()
 def delete_listing_by_idx(idx):
     items=load(DB,[])
     if not (0<=idx<len(items)): return
     if not DATABASE_URL:
-        del items[idx]; save(DB,items); return
+        del items[idx]
+        save(DB,items)
+        return
     db_id=items[idx].get('_db_id')
     if db_id:
-        conn=get_db(); cur=conn.cursor()
+        conn=get_db()
+        cur=conn.cursor()
         cur.execute("DELETE FROM listings WHERE id=%s", (db_id,))
-        conn.commit(); conn.close()
+        conn.commit()
+        conn.close()
 def update_listing_by_idx(idx, new_data):
     items=load(DB,[])
     if not (0<=idx<len(items)): return
     if not DATABASE_URL:
-        items[idx].update(new_data); save(DB,items); return
+        items[idx].update(new_data)
+        save(DB,items)
+        return
     db_id=items[idx].get('_db_id')
     if db_id:
-        conn=get_db(); cur=conn.cursor()
+        conn=get_db()
+        cur=conn.cursor()
         cur.execute("UPDATE listings SET item=%s, details=%s, qty=%s, price=%s, unit=%s WHERE id=%s", (new_data.get('item'),new_data.get('details'),new_data.get('qty'),new_data.get('price'),new_data.get('unit','Kg'),db_id))
-        conn.commit(); conn.close()
+        conn.commit()
+        conn.close()
 def mark_sold_by_idx(idx):
     items=load(DB,[])
     if not (0<=idx<len(items)): return
     if not DATABASE_URL:
-        items[idx]['status2']='Sold'; save(DB,items); return
+        items[idx]['status2']='Sold'
+        save(DB,items)
+        return
     db_id=items[idx].get('_db_id')
     if db_id:
-        conn=get_db(); cur=conn.cursor()
+        conn=get_db()
+        cur=conn.cursor()
         cur.execute("UPDATE listings SET status2='Sold' WHERE id=%s", (db_id,))
-        conn.commit(); conn.close()
-def hash_pin(pin): return hashlib.sha256(pin.encode()).hexdigest()
+        conn.commit()
+        conn.close()
+def hash_pin(pin):
+    return hashlib.sha256(pin.encode()).hexdigest()
 def clean_phone(ph):
     if not ph: return ""
     ph=''.join(filter(str.isdigit,str(ph)))
@@ -134,7 +185,8 @@ button,.btn{display:block;width:100%;font-size:29px;font-weight:bold;background:
 .small-link{font-size:22px;color:#0a7a0a;margin-right:14px}
 </style>
 """
-def country_opts(): return "".join(["<option>" + c + "</option>" for c in COUNTRIES])
+def country_opts():
+    return "".join(["<option>" + c + "</option>" for c in COUNTRIES])
 def listing_card(it, idx=None, can_del=False, show_order=True):
     photo = it.get('photo') or ''
     farmer = it.get('farmer') or ''
@@ -162,7 +214,10 @@ def listing_card(it, idx=None, can_del=False, show_order=True):
         order_btn = ""
     else:
         status_html = "<b style='color:green;'>Available</b>"
-        contact = "<div class='contact'><a class='call' href='tel:" + phone_raw + "'>CALL</a><a class='wa' href='https://wa.me/" + ph + "?text=Hi " + farmer + ", I saw your " + item + " on FARMERLINK. I want to buy.' target='_blank'>WHATSAPP</a><a class='sms' href='sms:" + phone_raw + "'>SMS</a></div>"
+        contact = "<div class='contact'>"
+        contact += "<a class='call' href='tel:" + phone_raw + "'>CALL</a>"
+        contact += "<a class='wa' href='https://wa.me/" + ph + "?text=Hi " + farmer + ", I saw your " + item + " on FARMERLINK. I want to buy.' target='_blank'>WHATSAPP</a>"
+        contact += "<a class='sms' href='sms:" + phone_raw + "'>SMS</a></div>"
         if show_order:
             order_btn = "<a class='btn' href='/order/" + str(idx) + "'>ORDER NOW - No Registration Needed</a>"
         else:
@@ -210,19 +265,29 @@ def login_page():
     return render_template_string(html)
 @app.route('/login', methods=['POST'])
 def login():
-    name=request.form['name']; phone=request.form['phone']; loc=request.form['location']; pin=request.form['pin']; country=request.form['country']
-    users=load(USERS,[]); u=[x for x in users if x['phone']==phone]
+    name=request.form['name']
+    phone=request.form['phone']
+    loc=request.form['location']
+    pin=request.form['pin']
+    country=request.form['country']
+    users=load(USERS,[])
+    u=[x for x in users if x['phone']==phone]
     if u and u[0]['pin']!=hash_pin(pin):
         return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Wrong PIN - Access Denied</h2><p>For your safety, wrong PIN cannot enter.</p><a class='btn' href='/login-page'>Try Again</a></div></div>")
     if not u:
-        users.append({'name':name,'phone':phone,'location':loc,'country':country,'pin':hash_pin(pin)}); save(USERS,users)
+        users.append({'name':name,'phone':phone,'location':loc,'country':country,'pin':hash_pin(pin)})
+        save(USERS,users)
     session['user']={'name':name,'phone':phone,'location':loc,'country':country}
     return redirect('/dashboard')
 @app.route('/dashboard')
 def dashboard():
     if 'user' not in session: return redirect('/login-page')
-    u=session['user']; items=load(DB,[])
-    uname=u['name']; ucountry=u['country']; uloc=u['location']; uphone=u['phone']
+    u=session['user']
+    items=load(DB,[])
+    uname=u['name']
+    ucountry=u['country']
+    uloc=u['location']
+    uphone=u['phone']
     my_items=[it for it in items if it['phone']==uphone]
     my_available=len([x for x in my_items if x.get('status2','Available')=='Available'])
     my_sold=len([x for x in my_items if x.get('status2')=='Sold'])
@@ -254,7 +319,8 @@ def market():
     if search:
         filtered=[]
         for it in items:
-            hay = (it.get('item','')+' '+it.get('location','')+' '+it.get('country','')+' '+it.get('farmer','')).lower()
+            hay = it.get('item','')+' '+it.get('location','')+' '+it.get('country','')+' '+it.get('farmer','')
+            hay = hay.lower()
             if search in hay:
                 filtered.append(it)
         items=filtered
@@ -275,7 +341,12 @@ def order_page(idx):
     if not (0<=idx<len(items)): return redirect('/market')
     it=items[idx]
     if it.get('status2')=='Sold': return redirect('/market')
-    farmer=it.get('farmer') or ''; loc=it.get('location') or ''; price=it.get('price') or ''; unit=it.get('unit') or 'Kg'; qty=it.get('qty') or ''; item=it.get('item') or ''
+    farmer=it.get('farmer') or ''
+    loc=it.get('location') or ''
+    price=it.get('price') or ''
+    unit=it.get('unit') or 'Kg'
+    qty=it.get('qty') or ''
+    item=it.get('item') or ''
     cur=CURRENCIES.get(it.get('country','Other'),'Ksh')
     html = STYLE + "<div class='wrap'><div class='card'><h2>Order " + item + "</h2><p>From " + farmer + " - " + loc + " - " + cur + " " + price + " per " + unit + " - Available " + qty + " " + unit + "</p>"
     html += "<form method='post' action='/place_order/" + str(idx) + "'><label>Your Name</label><input name='buyer_name' placeholder='Your Name' required><label>Your Phone</label><input name='buyer_phone' placeholder='0742...' required><label>How many do you want?</label><input name='want_qty' placeholder='e.g 2' required><button>SEND ORDER ON WHATSAPP</button></form>"
@@ -286,21 +357,12 @@ def place_order(idx):
     items=load(DB,[])
     if not (0<=idx<len(items)): return redirect('/market')
     it=items[idx]
-    buyer=request.form.get('buyer_name',''); bphone=request.form.get('buyer_phone',''); want=request.form.get('want_qty','')
-    farmer=it.get('farmer') or ''; item=it.get('item') or ''; unit=it.get('unit') or 'Kg'; price=it.get('price') or ''
+    buyer=request.form.get('buyer_name','')
+    bphone=request.form.get('buyer_phone','')
+    want=request.form.get('want_qty','')
+    farmer=it.get('farmer') or ''
+    item=it.get('item') or ''
+    unit=it.get('unit') or 'Kg'
+    price=it.get('price') or ''
     ph=clean_phone(it.get('phone') or '')
-    msg="Hi " + farmer + ", I am " + buyer + " (" + bphone + "). I saw your " + item + " on FARMERLINK. I want to buy " + want + " " + unit + " at " + price + ". Is it still available?"
-    import urllib.parse
-    wa_link="https://wa.me/" + ph + "?text=" + urllib.parse.quote(msg)
-    return redirect(wa_link)
-@app.route('/add', methods=['POST'])
-def add():
-    if 'user' not in session: return redirect('/login-page')
-    u=session['user']; photo=""
-    f=request.files.get('photo')
-    if f and f.filename:
-        data=f.read()
-        if len(data) > 900000:
-            return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Photo Too Big!</h2><p>Please choose a smaller photo under 1MB and try again.</p><a class='btn' href='/dashboard'>Go Back</a></div></div>")
-        photo="data:image/jpeg;base64,"+base64.b64encode(data).decode()
-    new_item={'farmer':u['name'],'phone':u['phone'],'location':u['locat
+    msg="Hi " + farmer + ", I am " + buyer + " (" + bphone + "). I saw your " + item + " on FARMERLINK. I want to buy " + want + " " + unit 
