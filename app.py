@@ -43,7 +43,8 @@ def load(p,d=[]):
             rows=cur.fetchall(); conn.close()
             out=[]
             for r in rows:
-                r=dict(r); out.append({'farmer':r.get('farmer') or '','phone':r.get('phone') or '','location':r.get('location') or '','country':r.get('country') or '','type':r.get('type') or '','item':r.get('item') or '','details':r.get('details') or '','qty':r.get('qty') or '','price':r.get('price') or '','photo':r.get('photo') or '','unit':r.get('unit') or 'Kg','status':r.get('status') or 'AVAILABLE','status2':r.get('status2') or 'Available','_db_id':r['id']})
+                r=dict(r)
+                out.append({'farmer':r.get('farmer') or '','phone':r.get('phone') or '','location':r.get('location') or '','country':r.get('country') or '','type':r.get('type') or '','item':r.get('item') or '','details':r.get('details') or '','qty':r.get('qty') or '','price':r.get('price') or '','photo':r.get('photo') or '','unit':r.get('unit') or 'Kg','status':r.get('status') or 'AVAILABLE','status2':r.get('status2') or 'Available','_db_id':r['id']})
             return out
         if p==USERS:
             cur.execute("SELECT * FROM users")
@@ -122,8 +123,8 @@ def clean_phone(ph):
     if ph.startswith('0'): ph='254'+ph[1:]
     return ph
 
-COUNTRIES=["Kenya 🇰🇪","Uganda 🇺🇬","Tanzania 🇹🇿","Nigeria 🇳🇬","Ghana 🇬🇭","South Africa 🇿🇦","Ethiopia 🇪🇹","Rwanda 🇷🇼","India 🇮🇳","USA 🇺🇸","UK 🇬🇧","Other 🌍"]
-CURRENCIES={"Kenya 🇰🇪":"Ksh","Uganda 🇺🇬":"UGX","Tanzania 🇹🇿":"TZS","Nigeria 🇳🇬":"NGN","Ghana 🇬🇭":"GHS","South Africa 🇿🇦":"ZAR","Ethiopia 🇪🇹":"ETB","Rwanda 🇷🇼":"RWF","India 🇮🇳":"INR","USA 🇺🇸":"USD","UK 🇬🇧":"GBP","Other 🌍":"USD"}
+COUNTRIES=["Kenya","Uganda","Tanzania","Nigeria","Ghana","South Africa","Ethiopia","Rwanda","India","USA","UK","Other"]
+CURRENCIES={"Kenya":"Ksh","Uganda":"UGX","Tanzania":"TZS","Nigeria":"NGN","Ghana":"GHS","South Africa":"ZAR","Ethiopia":"ETB","Rwanda":"RWF","India":"INR","USA":"USD","UK":"GBP","Other":"USD"}
 
 STYLE="""
 <style>
@@ -145,64 +146,84 @@ button,.btn{display:block;width:100%;font-size:29px;font-weight:bold;background:
 .small-link{font-size:22px;color:#0a7a0a;margin-right:14px}
 </style>
 """
-def country_opts(): return "".join([f"<option>{c}</option>" for c in COUNTRIES])
+def country_opts(): return "".join(["<option>" + c + "</option>" for c in COUNTRIES])
+
 def listing_card(it, idx=None, can_del=False, show_order=True):
-    ph_url = it.get('photo') or ''
-    if ph_url.startswith('data:'):
-        img=f"<img src='{ph_url}'>"
-    elif ph_url:
-        img=f"<img src='/{ph_url}'>"
+    photo = it.get('photo') or ''
+    farmer = it.get('farmer') or ''
+    phone_raw = it.get('phone') or ''
+    location = it.get('location') or ''
+    country = it.get('country') or ''
+    typ = it.get('type') or ''
+    item = it.get('item') or ''
+    details = it.get('details') or ''
+    qty = it.get('qty') or ''
+    price = it.get('price') or ''
+    unit = it.get('unit') or 'Kg'
+    status2 = it.get('status2') or 'Available'
+    if photo.startswith('data:'):
+        img = "<img src='" + photo + "'>"
+    elif photo:
+        img = "<img src='/" + photo + "'>"
     else:
-        img=""
-    ph=clean_phone(it.get('phone') or ''); cur=CURRENCIES.get(it.get('country','Other 🌍'),'Ksh')
-    status2 = it.get('status2','Available')
+        img = ""
+    ph = clean_phone(phone_raw)
+    cur = CURRENCIES.get(country, 'Ksh')
     if status2 == 'Sold':
         status_html = "<b style='color:red;'>SOLD</b>"
         contact = ""
         order_btn = ""
     else:
         status_html = "<b style='color:green;'>Available</b>"
-        contact=f"<div class='contact'><a class='call' href='tel:{it.get('phone') or ''}'>📞 CALL</a><a class='wa' href='https://wa.me/{ph}?text=Hi {it.get('farmer') or ''}, I saw your {it.get('item') or ''} on FARMERLINK. I want to buy.' target='_blank'>💬 WHATSAPP</a><a class='sms' href='sms:{it.get('phone') or ''}'>✉️ SMS</a></div>"
-        order_btn = f"<a class='btn' href='/order/{idx}'>🛒 ORDER NOW - No Registration Needed</a>" if show_order else ""
-    delbtn=f"<a class='btn del' href='/delete/{idx}'>🗑️ DELETE MY LISTING</a>" if can_del else ""
-    editbtn=f"<a class='small-link' href='/edit/{idx}'>✏️ Edit</a> <a class='small-link' href='/mark_sold/{idx}'>✅ Mark Sold</a>" if can_del else ""
-    rep=f"<a class='report' href='/report/{idx}'>⚠️ Report This Listing If Fake / Unsafe</a>" if idx is not None else ""
-    return f"<div class='card'>{img}<h2>{it.get('type') or ''} - {it.get('item') or ''}</h2><p>👤 {it.get('farmer') or ''} | 📍 {it.get('location') or ''} | {it.get('country') or ''} | ✅ Verified Farmer | {status_html}</p><p>{it.get('details') or ''}</p><p class='price'>Qty: {it.get('qty') or ''} {it.get('unit') or 'Kg'} | Price: {cur} {it.get('price') or ''}</p>{contact}{order_btn}{editbtn}{delbtn}{rep}</div>"
+        contact = "<div class='contact'><a class='call' href='tel:" + phone_raw + "'>CALL</a><a class='wa' href='https://wa.me/" + ph + "?text=Hi " + farmer + ", I saw your " + item + " on FARMERLINK. I want to buy.' target='_blank'>WHATSAPP</a><a class='sms' href='sms:" + phone_raw + "'>SMS</a></div>"
+        if show_order:
+            order_btn = "<a class='btn' href='/order/" + str(idx) + "'>ORDER NOW - No Registration Needed</a>"
+        else:
+            order_btn = ""
+    if can_del:
+        delbtn = "<a class='btn del' href='/delete/" + str(idx) + "'>DELETE MY LISTING</a>"
+        editbtn = "<a class='small-link' href='/edit/" + str(idx) + "'>Edit</a> <a class='small-link' href='/mark_sold/" + str(idx) + "'>Mark Sold</a>"
+    else:
+        delbtn = ""
+        editbtn = ""
+    if idx is not None:
+        rep = "<a class='report' href='/report/" + str(idx) + "'>Report This Listing If Fake / Unsafe</a>"
+    else:
+        rep = ""
+    html = "<div class='card'>" + img + "<h2>" + typ + " - " + item + "</h2>"
+    html += "<p>" + farmer + " | " + location + " | " + country + " | Verified Farmer | " + status_html + "</p>"
+    html += "<p>" + details + "</p>"
+    html += "<p class='price'>Qty: " + qty + " " + unit + " | Price: " + cur + " " + price + "</p>"
+    html += contact + order_btn + editbtn + delbtn + rep + "</div>"
+    return html
 
 @app.route('/')
 def home():
-    return render_template_string(STYLE+"""
-    <div class='header'>
-    <img class='owner-photo' src='/static/uploads/tonny.jpg' onerror="this.style.display='none'">
-    <h1>🌾 FARMERLINK 🌍</h1><p>Global Marketplace - Farmers & Buyers Worldwide</p><p style='font-size:22px;'>By Tonny - Webuye, Bungoma, Kenya</p><span class='badge'>🔒 SAFETY FIRST</span></div>
-    <div class='wrap'>
-    <div class='safety'><h2>🛡️ Stay Safe - Read This!</h2><p>✅ NEVER share your PIN with anyone<br>✅ Meet in a public place<br>✅ Check product before paying<br>✅ Use WhatsApp / Call inside the app<br>✅ Report fake sellers immediately</p></div>
-    <div class='card' style='text-align:center'><h2>👋 Welcome! Who Are You?</h2>
-    <a class='btn' href='/login-page'>👨‍🌾 I AM A FARMER<br><span style='font-size:22px'>Join from Any Country & Sell Globally</span></a>
-    <a class='btn btn-blue' href='/market'>🛒 I AM A BUYER<br><span style='font-size:22px'>Buy From Farmers Worldwide</span></a>
-    <p>🌍 Kenya • Uganda • Tanzania • Nigeria • Ghana • India • USA • UK • + More</p>
-    <p><a href='/privacy'>Privacy & Terms</a></p></div></div>""")
+    return render_template_string(STYLE + "<div class='header'><img class='owner-photo' src='/static/uploads/tonny.jpg' onerror=\"this.style.display='none'\"><h1>FARMERLINK</h1><p>Global Marketplace - Farmers and Buyers Worldwide</p><p style='font-size:22px;'>By Tonny - Webuye, Bungoma, Kenya</p><span class='badge'>SAFETY FIRST</span></div><div class='wrap'><div class='safety'><h2>Stay Safe - Read This!</h2><p>NEVER share your PIN with anyone<br>Meet in a public place<br>Check product before paying<br>Use WhatsApp / Call inside the app<br>Report fake sellers immediately</p></div><div class='card' style='text-align:center'><h2>Welcome! Who Are You?</h2><a class='btn' href='/login-page'>I AM A FARMER<br><span style='font-size:22px'>Join from Any Country and Sell Globally</span></a><a class='btn btn-blue' href='/market'>I AM A BUYER<br><span style='font-size:22px'>Buy From Farmers Worldwide</span></a><p>Kenya - Uganda - Tanzania - Nigeria - Ghana - India - USA - UK - + More</p><p><a href='/privacy'>Privacy and Terms</a></p></div></div>")
 
 @app.route('/login-page')
 def login_page():
-    return render_template_string(STYLE+f"""
-    <div class='header'><h1>👨‍🌾 Farmer Login 🌍</h1><p>🔒 Secure - Your PIN is Private</p></div>
-    <div class='wrap'><div class='card'><form action='/login' method='post'>
-    <label>👤 Farmer Name</label><input name='name' required>
-    <label>📞 Phone / WhatsApp Number (with country code e.g +254...)</label><input name='phone' placeholder='+254712345678' required>
-    <label>🌍 Country</label><select name='country'>{country_opts()}</select>
-    <label>📍 Location / Town</label><input name='location' placeholder='Bungoma' required>
-    <label>🔒 Secret PIN - NEVER Share This!</label><input name='pin' type='password' placeholder='4 digits' required>
-    <button>CONTINUE ➡️</button></form>
-    <div class='safety'><p>🔒 We NEVER show your PIN to anyone. Only YOU can delete your listings.</p></div>
-    <a class='btn btn-blue' href='/'>⬅️ HOME</a></div></div>""")
+    opts = country_opts()
+    html = STYLE + "<div class='header'><h1>Farmer Login</h1><p>Secure - Your PIN is Private</p></div>"
+    html += "<div class='wrap'><div class='card'><form action='/login' method='post'>"
+    html += "<label>Farmer Name</label><input name='name' required>"
+    html += "<label>Phone / WhatsApp Number (with country code e.g +254...)</label><input name='phone' placeholder='+254712345678' required>"
+    html += "<label>Country</label><select name='country'>" + opts + "</select>"
+    html += "<label>Location / Town</label><input name='location' placeholder='Bungoma' required>"
+    html += "<label>Secret PIN - NEVER Share This!</label><input name='pin' type='password' placeholder='4 digits' required>"
+    html += "<button>CONTINUE</button></form>"
+    html += "<div class='safety'><p>We NEVER show your PIN to anyone. Only YOU can delete your listings.</p></div>"
+    html += "<a class='btn btn-blue' href='/'>HOME</a></div></div>"
+    return render_template_string(html)
 
 @app.route('/login', methods=['POST'])
 def login():
     name=request.form['name']; phone=request.form['phone']; loc=request.form['location']; pin=request.form['pin']; country=request.form['country']
     users=load(USERS,[]); u=[x for x in users if x['phone']==phone]
-    if u and u[0]['pin']!=hash_pin(pin): return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>❌ Wrong PIN - Access Denied</h2><p>For your safety, wrong PIN cannot enter.</p><a class='btn' href='/login-page'>Try Again</a></div></div>")
-    if not u: users.append({'name':name,'phone':phone,'location':loc,'country':country,'pin':hash_pin(pin)}); save(USERS,users)
+    if u and u[0]['pin']!=hash_pin(pin):
+        return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Wrong PIN - Access Denied</h2><p>For your safety, wrong PIN cannot enter.</p><a class='btn' href='/login-page'>Try Again</a></div></div>")
+    if not u:
+        users.append({'name':name,'phone':phone,'location':loc,'country':country,'pin':hash_pin(pin)}); save(USERS,users)
     session['user']={'name':name,'phone':phone,'location':loc,'country':country}
     return redirect('/dashboard')
 
@@ -210,44 +231,54 @@ def login():
 def dashboard():
     if 'user' not in session: return redirect('/login-page')
     u=session['user']; items=load(DB,[])
-    my_items=[it for it in items if it['phone']==u['phone']]
+    uname=u['name']; ucountry=u['country']; uloc=u['location']; uphone=u['phone']
+    my_items=[it for it in items if it['phone']==uphone]
     my_available=len([x for x in my_items if x.get('status2','Available')=='Available'])
     my_sold=len([x for x in my_items if x.get('status2')=='Sold'])
     cards=""
-    for i,it in enumerate(items): cards+=listing_card(it,i,it['phone']==u['phone'], show_order=False)
+    for i,it in enumerate(items):
+        cards+=listing_card(it,i,it['phone']==uphone, show_order=False)
     if not cards: cards="<p style='text-align:center'>No listings yet. Be first in the world!</p>"
-    return render_template_string(STYLE+f"""
-    <div class='header'><h1>Welcome, {u['name']}! 👋</h1><p>🌍 {u['country']} | 📍 {u['location']} | 🔒 Securely Logged In</p><p>My Listings: {len(my_items)} | Available: {my_available} | Sold: {my_sold}</p></div>
-    <div class='wrap'><div class='card'><h2>➕ Add Crop / Animals / Seeds To Sell Globally</h2>
-    <form action='/add' method='post' enctype='multipart/form-data'>
-    <label>What Are You Selling?</label><select name='type'><option>🌽 Crop</option><option>🐄 Animals</option><option>🌱 Seeds</option></select>
-    <label>Name - 1. Crop Name</label><input name='item' placeholder='Maize / Cow / Bean Seeds' required>
-    <label>Details - Be Honest For Safety</label><textarea name='details' placeholder='Fresh, healthy...'></textarea>
-    <label>Quantity - 2. How Many?</label><input name='qty' placeholder='50' required>
-    <label>Unit - 3. Kg or Bag?</label><select name='unit'><option>Kg</option><option>90 kg bag</option><option>50 kg bag</option><option>Crate</option><option>Bunch</option></select>
-    <label>Price - 4. Price</label><input name='price' type='number' required>
-    <label>📸 Upload Product Photo - 5. Optional</label><input type='file' name='photo' accept='image/*'>
-    <button>ADD FOR SALE GLOBALLY ✅</button></form></div>
-    <div class='safety'><h2>🛡️ Safety Reminder</h2><p>Never send money before seeing product. Meet in public. Report suspicious sellers.</p></div>
-    <h2>🛒 Global Market - Talk & Buy Worldwide</h2>{cards}
-    <a class='btn btn-blue' href='/market'>🌍 VIEW GLOBAL MARKET</a><a class='btn del' href='/logout'>🚪 LOG OUT SECURELY</a></div>""")
+    html = STYLE + "<div class='header'><h1>Welcome, " + uname + "!</h1><p>" + ucountry + " | " + uloc + " | Securely Logged In</p><p>My Listings: " + str(len(my_items)) + " | Available: " + str(my_available) + " | Sold: " + str(my_sold) + "</p></div>"
+    html += "<div class='wrap'><div class='card'><h2>Add Crop / Animals / Seeds To Sell Globally</h2>"
+    html += "<form action='/add' method='post' enctype='multipart/form-data'>"
+    html += "<label>What Are You Selling?</label><select name='type'><option>Crop</option><option>Animals</option><option>Seeds</option></select>"
+    html += "<label>Name - 1. Crop Name</label><input name='item' placeholder='Maize / Cow / Bean Seeds' required>"
+    html += "<label>Details - Be Honest For Safety</label><textarea name='details' placeholder='Fresh, healthy...'></textarea>"
+    html += "<label>Quantity - 2. How Many?</label><input name='qty' placeholder='50' required>"
+    html += "<label>Unit - 3. Kg or Bag?</label><select name='unit'><option>Kg</option><option>90 kg bag</option><option>50 kg bag</option><option>Crate</option><option>Bunch</option></select>"
+    html += "<label>Price - 4. Price</label><input name='price' type='number' required>"
+    html += "<label>Upload Product Photo - 5. Optional</label><input type='file' name='photo' accept='image/*'>"
+    html += "<button>ADD FOR SALE GLOBALLY</button></form></div>"
+    html += "<div class='safety'><h2>Safety Reminder</h2><p>Never send money before seeing product. Meet in public. Report suspicious sellers.</p></div>"
+    html += "<h2>Global Market - Talk and Buy Worldwide</h2>" + cards
+    html += "<a class='btn btn-blue' href='/market'>VIEW GLOBAL MARKET</a><a class='btn del' href='/logout'>LOG OUT SECURELY</a></div>"
+    return render_template_string(html)
 
 @app.route('/market')
 def market():
     search=request.args.get('search','').lower()
+    search_val=request.args.get('search','')
     items=load(DB,[])
-    # TRUST: Hide Sold from Market - buyer only sees Available
     items=[it for it in items if it.get('status2','Available')!='Sold']
     if search:
-        items=[it for it in items if search in (it.get('item','')+' '+it.get('location','')+' '+it.get('country','')+' '+it.get('farmer','')).lower()]
-    # Keep original index for order/delete - find index in full list
+        filtered=[]
+        for it in items:
+            hay = (it.get('item','')+' '+it.get('location','')+' '+it.get('country','')+' '+it.get('farmer','')).lower()
+            if search in hay:
+                filtered.append(it)
+        items=filtered
     full=load(DB,[])
     cards=""
     for it in items:
         idx=full.index(it) if it in full else 0
         cards+=listing_card(it,idx,False, show_order=True)
     if not cards: cards="<p style='text-align:center'>No products found. Try another search or check later!</p>"
-    return render_template_string(STYLE+f"<div class='header'><h1>🛒 GLOBAL MARKET 🌍</h1><p>Buy From Farmers Anywhere - Call / WhatsApp / SMS</p></div><div class='wrap'><div class='safety'><p>🛡️ <b>Safe Buying:</b> Talk first on WhatsApp, check photo, meet in public, never share PIN or bank code.</p></div><form method='get' action='/market'><input name='search' placeholder='🔍 Search Maize, Bungoma, Farmer...' value='{request.args.get('search','')}'><button>SEARCH</button></form>{cards}<a class='btn' href='/login-page'>👨‍🌾 I AM A FARMER</a><a class='btn btn-blue' href='/'>⬅️ HOME</a><p style='text-align:center'><a href='/privacy'>Privacy & Terms</a></p></div>")
+    html = STYLE + "<div class='header'><h1>GLOBAL MARKET</h1><p>Buy From Farmers Anywhere - Call / WhatsApp / SMS</p></div>"
+    html += "<div class='wrap'><div class='safety'><p><b>Safe Buying:</b> Talk first on WhatsApp, check photo, meet in public, never share PIN or bank code.</p></div>"
+    html += "<form method='get' action='/market'><input name='search' placeholder='Search Maize, Bungoma, Farmer...' value='" + search_val + "'><button>SEARCH</button></form>"
+    html += cards + "<a class='btn' href='/login-page'>I AM A FARMER</a><a class='btn btn-blue' href='/'>HOME</a><p style='text-align:center'><a href='/privacy'>Privacy and Terms</a></p></div>"
+    return render_template_string(html)
 
 @app.route('/order/<int:idx>')
 def order_page(idx):
@@ -255,8 +286,12 @@ def order_page(idx):
     if not (0<=idx<len(items)): return redirect('/market')
     it=items[idx]
     if it.get('status2')=='Sold': return redirect('/market')
-    cur=CURRENCIES.get(it.get('country','Other 🌍'),'Ksh')
-    return render_template_string(STYLE+f"<div class='wrap'><div class='card'><h2>🛒 Order {it.get('item')}</h2><p>From {it.get('farmer')} - {it.get('location')} - {cur} {it.get('price')} per {it.get('unit','Kg')} - Available {it.get('qty')} {it.get('unit','Kg')}</p><form method='post' action='/place_order/{idx}'><label>Your Name</label><input name='buyer_name' placeholder='Your Name' required><label>Your Phone</label><input name='buyer_phone' placeholder='0742...' required><label>How many do you want?</label><input name='want_qty' placeholder='e.g 2' required><button>✅ SEND ORDER ON WHATSAPP</button></form><p class='small'>No registration needed. This will open WhatsApp to the farmer.</p><a class='btn btn-blue' href='/market'>Back To Market</a></div></div>")
+    farmer=it.get('farmer') or ''; loc=it.get('location') or ''; price=it.get('price') or ''; unit=it.get('unit') or 'Kg'; qty=it.get('qty') or ''; item=it.get('item') or ''
+    cur=CURRENCIES.get(it.get('country','Other'),'Ksh')
+    html = STYLE + "<div class='wrap'><div class='card'><h2>Order " + item + "</h2><p>From " + farmer + " - " + loc + " - " + cur + " " + price + " per " + unit + " - Available " + qty + " " + unit + "</p>"
+    html += "<form method='post' action='/place_order/" + str(idx) + "'><label>Your Name</label><input name='buyer_name' placeholder='Your Name' required><label>Your Phone</label><input name='buyer_phone' placeholder='0742...' required><label>How many do you want?</label><input name='want_qty' placeholder='e.g 2' required><button>SEND ORDER ON WHATSAPP</button></form>"
+    html += "<p class='small'>No registration needed. This will open WhatsApp to the farmer.</p><a class='btn btn-blue' href='/market'>Back To Market</a></div></div>"
+    return render_template_string(html)
 
 @app.route('/place_order/<int:idx>', methods=['POST'])
 def place_order(idx):
@@ -264,10 +299,11 @@ def place_order(idx):
     if not (0<=idx<len(items)): return redirect('/market')
     it=items[idx]
     buyer=request.form.get('buyer_name',''); bphone=request.form.get('buyer_phone',''); want=request.form.get('want_qty','')
+    farmer=it.get('farmer') or ''; item=it.get('item') or ''; unit=it.get('unit') or 'Kg'; price=it.get('price') or ''
     ph=clean_phone(it.get('phone') or '')
-    msg=f"Hi {it.get('farmer')}, I am {buyer} ({bphone}). I saw your {it.get('item')} on FARMERLINK. I want to buy {want} {it.get('unit','Kg')} at {it.get('price')}. Is it still available?"
+    msg="Hi " + farmer + ", I am " + buyer + " (" + bphone + "). I saw your " + item + " on FARMERLINK. I want to buy " + want + " " + unit + " at " + price + ". Is it still available?"
     import urllib.parse
-    wa_link=f"https://wa.me/{ph}?text={urllib.parse.quote(msg)}"
+    wa_link="https://wa.me/" + ph + "?text=" + urllib.parse.quote(msg)
     return redirect(wa_link)
 
 @app.route('/add', methods=['POST'])
@@ -278,20 +314,6 @@ def add():
     if f and f.filename:
         data=f.read()
         if len(data) > 900000:
-            return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>📸 Photo Too Big!</h2><p>Please choose a smaller photo under 1MB and try again. Take a screenshot of your photo or use a smaller image.</p><a class='btn' href='/dashboard'>⬅️ Go Back</a></div></div>")
+            return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Photo Too Big!</h2><p>Please choose a smaller photo under 1MB and try again.</p><a class='btn' href='/dashboard'>Go Back</a></div></div>")
         photo="data:image/jpeg;base64,"+base64.b64encode(data).decode()
-    new_item={'farmer':u['name'],'phone':u['phone'],'location':u['location'],'country':u['country'],'type':request.form['type'],'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'photo':photo,'unit':request.form.get('unit','Kg')}
-    save_new_listing(new_item)
-    return redirect('/dashboard')
-
-@app.route('/edit/<int:idx>', methods=['GET','POST'])
-def edit(idx):
-    if 'user' not in session: return redirect('/login-page')
-    items=load(DB,[])
-    if not (0<=idx<len(items)) or items[idx]['phone']!=session['user']['phone']:
-        return redirect('/dashboard')
-    it=items[idx]
-    if request.method=='POST':
-        update_listing_by_idx(idx, {'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'unit':request.form.get('unit','Kg')})
-        return redirect('/dashboard')
-    return render_template_string(STYLE+f"<div class='wrap'><div class='card'><h2>✏️ Edit {it.get('
+    new_item={'farmer':u['name'],'phone':u['phone'],'location':u['location'],'country':u['country'],'type':request.form['type'],
