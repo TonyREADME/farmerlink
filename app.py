@@ -4,7 +4,7 @@ import json, os, hashlib, base64, random
 import psycopg2
 from psycopg2.extras import RealDictCursor
 app = Flask(__name__)
-app.secret_key = 'farmerlink-global-secure-2026'
+app.secret_key = 'farmerlink-2026'
 os.makedirs('data', exist_ok=True)
 os.makedirs('static/uploads', exist_ok=True)
 DB = 'data/listings.json'
@@ -244,8 +244,8 @@ def home():
     h += "<div class='card' style='text-align:center'>"
     h += "<h2>" + T('welcome') + "</h2>"
     h += "<p>Choose how you want to use FarmerLink to continue.</p>"
-    h += "<a class='btn' href='/login-page'>" + T('farmer') + "<br><span style='font-size:22px;font-weight:normal'>Sell crops, products and more</span></a>"
-    h += "<a class='btn btn-outline' href='/market'>" + T('buyer') + "<br><span style='font-size:22px;font-weight:normal'>Find fresh produce and connect</span></a>"
+    h += "<a class='btn' href='/login-page'>" + T('farmer') + "<br><span style='font-size:22px'>Sell crops, products and more</span></a>"
+    h += "<a class='btn btn-outline' href='/market'>" + T('buyer') + "<br><span style='font-size:22px'>Find fresh produce and connect</span></a>"
     h += "</div>"
     h += "<div class='features'><div>Fresh Produce</div><div>Trusted Trade</div><div>Worldwide Reach</div></div>"
     h += "<p style='text-align:center'><a href='/privacy'>Privacy and Terms</a></p></div>"
@@ -374,4 +374,5 @@ def pay(oid):
     h = STYLE + "<div class='wrap'><div class='card'><h2>Pay with M-Pesa</h2>"
     h += "<p>DEMO M-Pesa - Paybill 522522 | Account FARMERLINK | Till 123456</p>"
     h += "<a class='btn' href='/mark_paid/" + str(oid) + "'>I HAVE PAID WITH M-PESA</a>"
-    h += "<a class='btn btn-blue' href='/my_o
+    h += "<a class='btn btn-blue' href='/my_orders'>Skip - Pay Cash</a></div></div>"
+    return r
