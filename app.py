@@ -3,7 +3,6 @@ import json, os, hashlib, base64
 from werkzeug.utils import secure_filename
 import psycopg2
 from psycopg2.extras import RealDictCursor
-
 app = Flask(__name__)
 app.secret_key = 'farmerlink-global-secure-2026'
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
@@ -11,10 +10,8 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 os.makedirs('data', exist_ok=True)
 DB='data/listings.json'; USERS='data/users.json'; REPORTS='data/reports.json'
 DATABASE_URL = os.environ.get('DATABASE_URL')
-
 def get_db():
     return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
-
 def init_db():
     if not DATABASE_URL: return
     try:
@@ -28,7 +25,6 @@ def init_db():
     except Exception as e:
         print("DB init error:", e)
 init_db()
-
 def load(p,d=[]):
     if not DATABASE_URL:
         if os.path.exists(p):
@@ -58,7 +54,6 @@ def load(p,d=[]):
         print("load error:", e)
         return d
     return d
-
 def save(p,data):
     if not DATABASE_URL:
         with open(p,'w') as f: json.dump(data,f)
@@ -75,14 +70,12 @@ def save(p,data):
         conn.commit(); conn.close()
     except Exception as e:
         print("save error:", e)
-
 def save_new_listing(item):
     if not DATABASE_URL:
         items=load(DB,[]); items.append(item); save(DB,items); return
     conn=get_db(); cur=conn.cursor()
     cur.execute("INSERT INTO listings (farmer,phone,location,country,type,item,details,qty,price,photo,status,unit,status2) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'AVAILABLE',%s,'Available')", (item['farmer'],item['phone'],item['location'],item['country'],item['type'],item['item'],item['details'],item['qty'],item['price'],item['photo'],item.get('unit','Kg')))
     conn.commit(); conn.close()
-
 def delete_listing_by_idx(idx):
     items=load(DB,[])
     if not (0<=idx<len(items)): return
@@ -93,7 +86,6 @@ def delete_listing_by_idx(idx):
         conn=get_db(); cur=conn.cursor()
         cur.execute("DELETE FROM listings WHERE id=%s", (db_id,))
         conn.commit(); conn.close()
-
 def update_listing_by_idx(idx, new_data):
     items=load(DB,[])
     if not (0<=idx<len(items)): return
@@ -104,7 +96,6 @@ def update_listing_by_idx(idx, new_data):
         conn=get_db(); cur=conn.cursor()
         cur.execute("UPDATE listings SET item=%s, details=%s, qty=%s, price=%s, unit=%s WHERE id=%s", (new_data.get('item'),new_data.get('details'),new_data.get('qty'),new_data.get('price'),new_data.get('unit','Kg'),db_id))
         conn.commit(); conn.close()
-
 def mark_sold_by_idx(idx):
     items=load(DB,[])
     if not (0<=idx<len(items)): return
@@ -115,17 +106,14 @@ def mark_sold_by_idx(idx):
         conn=get_db(); cur=conn.cursor()
         cur.execute("UPDATE listings SET status2='Sold' WHERE id=%s", (db_id,))
         conn.commit(); conn.close()
-
 def hash_pin(pin): return hashlib.sha256(pin.encode()).hexdigest()
 def clean_phone(ph):
     if not ph: return ""
     ph=''.join(filter(str.isdigit,str(ph)))
     if ph.startswith('0'): ph='254'+ph[1:]
     return ph
-
 COUNTRIES=["Kenya","Uganda","Tanzania","Nigeria","Ghana","South Africa","Ethiopia","Rwanda","India","USA","UK","Other"]
 CURRENCIES={"Kenya":"Ksh","Uganda":"UGX","Tanzania":"TZS","Nigeria":"NGN","Ghana":"GHS","South Africa":"ZAR","Ethiopia":"ETB","Rwanda":"RWF","India":"INR","USA":"USD","UK":"GBP","Other":"USD"}
-
 STYLE="""
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:linear-gradient(#e8ffe8,#fff);margin:0;padding:0}
@@ -147,8 +135,6 @@ button,.btn{display:block;width:100%;font-size:29px;font-weight:bold;background:
 </style>
 """
 def country_opts(): return "".join(["<option>" + c + "</option>" for c in COUNTRIES])
-
-
 def listing_card(it, idx=None, can_del=False, show_order=True):
     photo = it.get('photo') or ''
     farmer = it.get('farmer') or ''
@@ -197,7 +183,6 @@ def listing_card(it, idx=None, can_del=False, show_order=True):
     html += "<p class='price'>Qty: " + qty + " " + unit + " | Price: " + cur + " " + price + "</p>"
     html += contact + order_btn + editbtn + delbtn + rep + "</div>"
     return html
-
 @app.route('/')
 def home():
     top = STYLE + "<div class='header'>"
@@ -209,7 +194,6 @@ def home():
     top += "<a class='btn btn-blue' href='/market'>I AM A BUYER<br><span style='font-size:22px'>Buy From Farmers Worldwide</span></a>"
     top += "<p>Kenya - Uganda - Tanzania - Nigeria - Ghana - India - USA - UK - + More</p><p><a href='/privacy'>Privacy and Terms</a></p></div></div>"
     return render_template_string(top)
-
 @app.route('/login-page')
 def login_page():
     opts = country_opts()
@@ -224,7 +208,6 @@ def login_page():
     html += "<div class='safety'><p>We NEVER show your PIN to anyone. Only YOU can delete your listings.</p></div>"
     html += "<a class='btn btn-blue' href='/'>HOME</a></div></div>"
     return render_template_string(html)
-
 @app.route('/login', methods=['POST'])
 def login():
     name=request.form['name']; phone=request.form['phone']; loc=request.form['location']; pin=request.form['pin']; country=request.form['country']
@@ -235,7 +218,6 @@ def login():
         users.append({'name':name,'phone':phone,'location':loc,'country':country,'pin':hash_pin(pin)}); save(USERS,users)
     session['user']={'name':name,'phone':phone,'location':loc,'country':country}
     return redirect('/dashboard')
-
 @app.route('/dashboard')
 def dashboard():
     if 'user' not in session: return redirect('/login-page')
@@ -263,7 +245,6 @@ def dashboard():
     html += "<h2>Global Market - Talk and Buy Worldwide</h2>" + cards
     html += "<a class='btn btn-blue' href='/market'>VIEW GLOBAL MARKET</a><a class='btn del' href='/logout'>LOG OUT SECURELY</a></div>"
     return render_template_string(html)
-
 @app.route('/market')
 def market():
     search=request.args.get('search','').lower()
@@ -288,8 +269,6 @@ def market():
     html += "<form method='get' action='/market'><input name='search' placeholder='Search Maize, Bungoma, Farmer...' value='" + search_val + "'><button>SEARCH</button></form>"
     html += cards + "<a class='btn' href='/login-page'>I AM A FARMER</a><a class='btn btn-blue' href='/'>HOME</a><p style='text-align:center'><a href='/privacy'>Privacy and Terms</a></p></div>"
     return render_template_string(html)
-
-
 @app.route('/order/<int:idx>')
 def order_page(idx):
     items=load(DB,[])
@@ -302,7 +281,6 @@ def order_page(idx):
     html += "<form method='post' action='/place_order/" + str(idx) + "'><label>Your Name</label><input name='buyer_name' placeholder='Your Name' required><label>Your Phone</label><input name='buyer_phone' placeholder='0742...' required><label>How many do you want?</label><input name='want_qty' placeholder='e.g 2' required><button>SEND ORDER ON WHATSAPP</button></form>"
     html += "<p class='small'>No registration needed. This will open WhatsApp to the farmer.</p><a class='btn btn-blue' href='/market'>Back To Market</a></div></div>"
     return render_template_string(html)
-
 @app.route('/place_order/<int:idx>', methods=['POST'])
 def place_order(idx):
     items=load(DB,[])
@@ -315,7 +293,6 @@ def place_order(idx):
     import urllib.parse
     wa_link="https://wa.me/" + ph + "?text=" + urllib.parse.quote(msg)
     return redirect(wa_link)
-
 @app.route('/add', methods=['POST'])
 def add():
     if 'user' not in session: return redirect('/login-page')
@@ -326,55 +303,4 @@ def add():
         if len(data) > 900000:
             return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Photo Too Big!</h2><p>Please choose a smaller photo under 1MB and try again.</p><a class='btn' href='/dashboard'>Go Back</a></div></div>")
         photo="data:image/jpeg;base64,"+base64.b64encode(data).decode()
-    new_item={'farmer':u['name'],'phone':u['phone'],'location':u['location'],'country':u['country'],'type':request.form['type'],'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'photo':photo,'unit':request.form.get('unit','Kg')}
-    save_new_listing(new_item)
-    return redirect('/dashboard')
-
-@app.route('/edit/<int:idx>', methods=['GET','POST'])
-def edit(idx):
-    if 'user' not in session: return redirect('/login-page')
-    items=load(DB,[])
-    if not (0<=idx<len(items)) or items[idx]['phone']!=session['user']['phone']:
-        return redirect('/dashboard')
-    it=items[idx]
-    if request.method=='POST':
-        update_listing_by_idx(idx, {'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'unit':request.form.get('unit','Kg')})
-        return redirect('/dashboard')
-    item_name = it.get('item','')
-    details_val = it.get('details','')
-    qty_val = it.get('qty','')
-    unit_val = it.get('unit','Kg')
-    price_val = it.get('price','')
-    html = STYLE + "<div class='wrap'><div class='card'><h2>Edit " + item_name + "</h2>"
-    html += "<form method='post'><label>Name</label><input name='item' value='" + item_name + "' required>"
-    html += "<label>Details</label><textarea name='details'>" + details_val + "</textarea>"
-    html += "<label>Quantity</label><input name='qty' value='" + qty_val + "' required>"
-    html += "<label>Unit</label><select name='unit'><option>" + unit_val + "</option><option>Kg</option><option>90 kg bag</option><option>50 kg bag</option><option>Crate</option><option>Bunch</option></select>"
-    html += "<label>Price</label><input name='price' value='" + price_val + "' required><button>SAVE CHANGES</button></form>"
-    html += "<a class='btn btn-blue' href='/dashboard'>Back</a></div></div>"
-    return render_template_string(html)
-
-@app.route('/mark_sold/<int:idx>')
-def mark_sold(idx):
-    if 'user' not in session: return redirect('/login-page')
-    items=load(DB,[])
-    if 0<=idx<len(items) and items[idx]['phone']==session['user']['phone']:
-        mark_sold_by_idx(idx)
-    return redirect('/dashboard')
-
-@app.route('/delete/<int:idx>')
-def delete(idx):
-    if 'user' not in session: return redirect('/login-page')
-    items=load(DB,[])
-    if 0<=idx<len(items) and items[idx]['phone']==session['user']['phone']:
-        delete_listing_by_idx(idx)
-    return redirect('/dashboard')
-
-@app.route('/report/<int:idx>')
-def report(idx):
-    reps=load(REPORTS,[]); reps.append({'idx':idx}); save(REPORTS,reps)
-    return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Thank You - Report Received</h2><p>Our safety team will review this listing. For your safety, do not contact this seller if you feel unsafe.</p><a class='btn' href='/market'>Back To Market</a></div></div>")
-
-@app.route('/privacy')
-def privacy():
-    return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Privacy Policy and Terms - FarmerLink</h2><p><b>What we collect:</b> Name, phone, location, country, crop
+    new_item={'farmer':u['name'],'phone':u['phone'],'location':u['locat
