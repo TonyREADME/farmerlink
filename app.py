@@ -349,7 +349,10 @@ def market():
     return render_template_string(h)
 @app.route('/order/<int:i>')
 def op(i):
-    it = load(DB)[i]
+    items = load(DB)
+    if not (0 <= i < len(items)):
+        return redirect('/market')
+    it = items[i]
     h = STYLE + "<div class='wrap'><div class='card'><h2>Order " + it.get('item', '') + "</h2>"
     h += "<p>From " + it.get('farmer', '') + " - " + it.get('price', '') + " per " + it.get('unit', 'Kg') + "</p>"
     h += "<form method='post' action='/place_order/" + str(i) + "'>"
@@ -374,5 +377,4 @@ def pay(oid):
     h = STYLE + "<div class='wrap'><div class='card'><h2>Pay with M-Pesa</h2>"
     h += "<p>DEMO M-Pesa - Paybill 522522 | Account FARMERLINK | Till 123456</p>"
     h += "<a class='btn' href='/mark_paid/" + str(oid) + "'>I HAVE PAID WITH M-PESA</a>"
-    h += "<a class='btn btn-blue' href='/my_orders'>Skip - Pay Cash</a></div></div>"
-    return r
+    h += "
