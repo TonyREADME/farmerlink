@@ -122,3 +122,38 @@ def card(it,i,can=False,order=True):
     ob="" if sold or not order else "<a class='btn' href='/order/"+str(i)+"'>ORDER NOW</a>"
     db="<a class='btn del' href='/delete/"+str(i)+"'>DELETE</a><a class='small-link' href='/edit/"+str(i)+"'>Edit</a> <a class='small-link' href='/mark_sold/"+str(i)+"'>Mark Sold</a>" if can else ""
     return "<div class='card'>"+img+"<h2>"+it.get('type','')+" - "+it.get('item','')+"</h2><p>"+it.get('farmer','')+" | "+it.get('location','')+" | "+it.get('country','')+" | Verified Farmer | "+st+"</p><p>Rating: "+str(it.get('rating_avg','New'))+" | Grade: "+it.get('grade','')+" | Harvest: "+it.get('harvest','')+"</p><p>"+it.get('details','')+"</p><p class='price'>Qty: "+it.get('qty','')+" "+it.get('unit','Kg')+" | Price: "+cur+" "+it.get('price','')+"</p>"+con+ob+db+"<a class='report' href='/report/"+str(i)+"'>Report If Fake</a></div>"
+
+
+@app.route('/lang/<lg>')
+def set_lang(lg):
+    session['lang']=lg
+    return redirect('/')
+@app.route('/')
+def home():
+    l="<a class='lang' href='/lang/sw'>SW | EN</a>" if session.get('lang')!='sw' else "<a class='lang' href='/lang/en'>EN | SW</a>"
+    h=S+"<div style='position:relative'>"+l+"<div class='header'><img class='owner-photo' src='/static/uploads/tonny.jpg'><h1>FARMERLINK</h1><p>Global Marketplace - Farmers and Buyers Worldwide</p><p style='font-size:26px'>By Developer - Webuye, Bungoma, Kenya</p><span class='badge'>SAFETY FIRST</span></div></div>"
+    h+="<div class='wrap'><div class='safety'><h2>"+T('safety')+"</h2><p>NEVER share your PIN<br>Meet in public<br>Check product before paying<br>Report fake sellers</p></div>"
+    h+="<div class='card' style='text-align:center'><h2>"+T('welcome')+"</h2><a class='btn' href='/login-page'>"+T('farmer')+"<br><span style='font-size:22px;font-weight:normal'>Sell Globally</span></a><a class='btn btn-blue' href='/market'>"+T('buyer')+"<br><span style='font-size:22px;font-weight:normal'>Buy Worldwide</span></a><p>Kenya - Uganda - Tanzania - Nigeria - Ghana - India - USA - UK</p><p><a href='/privacy'>Privacy and Terms</a></p></div><div class='features'><div>Fresh Produce</div><div>Trusted Trade</div><div>Worldwide Reach</div></div></div>"+nav('h')
+    return render_template_string(h)
+@app.route('/login-page')
+def lp():
+    o="".join(["<option>"+c+"</option>" for c in C])
+    h=S+"<div class='header'><h1>Farmer Login</h1><p>Secure - PIN is Private</p></div><div class='wrap'><div class='card'><form action='/login' method='post'><label>Name</label><input name='name' required><label>Phone +254...</label><input name='phone' required><label>Country</label><select name='country'>"+o+"</select><label>Location</label><input name='location' required><label>PIN</label><input name='pin' type='password' required><button>CONTINUE</button></form></div></div>"
+    return render_template_string(h)
+@app.route('/login',methods=['POST'])
+def login():
+    f=request.form
+    u=load(USERS,[])
+    ex=[x for x in u if x['phone']==f['phone']]
+    if ex and ex[0]['pin']!=hp(f['pin']): return render_template_string(S+"<div class='wrap'><div class='card'><h2>Wrong PIN</h2><a class='btn' href='/login-page'>Try Again</a></div></div>")
+    if not ex:
+        u.append({'name':f['name'],'phone':f['phone'],'location':f['location'],'country':f['country'],'pin':hp(f['pin'])});save(USERS,u)
+    session['temp']={'name':f['name'],'phone':f['phone'],'location':f['location'],'country':f['country']}
+    otp=str(random.randint(1000,9999));session['otp']=otp
+    h=S+"<div class='wrap'><div class='card'><h2>Enter OTP Code</h2><p>DEMO OTP: <b style='font-size:40px;color:green'>"+otp+"</b></p><p class='small'>In real app this comes by SMS.</p><form action='/verify_otp' method='post'><input name='otp' required><button>VERIFY OTP</button></form></div></div>"
+    return render_template_string(h)
+@app.route('/verify_otp',methods=['POST'])
+def vo():
+    if request.form.get('otp')!=session.get('otp'): return render_template_string(S+"<div class='wrap'><div class='card'><h2>Wrong OTP</h2><a class='btn' href='/login-page'>Try Again</a></div></div>")
+    session['user']=session.get('temp')
+    return redirect('/dashboard')
