@@ -75,7 +75,13 @@ def load(p):
         out = []
         for r in rows:
             d = dict(r)
-            out.append({'name': d.get('name') or '', 'phone': d.get('phone') or '', 'location': d.get('location') or '', 'country': d.get('country') or '', 'pin': d.get('pin') or ''})
+            o = {}
+            o['name'] = d.get('name') or ''
+            o['phone'] = d.get('phone') or ''
+            o['location'] = d.get('location') or ''
+            o['country'] = d.get('country') or ''
+            o['pin'] = d.get('pin') or ''
+            out.append(o)
         return out
     if p == ORDERS:
         cur.execute("SELECT * FROM orders ORDER BY id ASC")
@@ -84,7 +90,16 @@ def load(p):
         out = []
         for r in rows:
             d = dict(r)
-            out.append({'id': d.get('id'), 'listing_id': d.get('listing_id'), 'buyer_name': d.get('buyer_name') or '', 'buyer_phone': d.get('buyer_phone') or '', 'qty': d.get('qty') or '', 'status': d.get('status') or 'Pending', 'paid': d.get('paid') or 'Not Paid', 'rating': d.get('rating') or 0})
+            o = {}
+            o['id'] = d.get('id')
+            o['listing_id'] = d.get('listing_id')
+            o['buyer_name'] = d.get('buyer_name') or ''
+            o['buyer_phone'] = d.get('buyer_phone') or ''
+            o['qty'] = d.get('qty') or ''
+            o['status'] = d.get('status') or 'Pending'
+            o['paid'] = d.get('paid') or 'Not Paid'
+            o['rating'] = d.get('rating') or 0
+            out.append(o)
         return out
     if p == REPORTS:
         cur.execute("SELECT idx FROM reports")
@@ -123,9 +138,19 @@ C = ["Kenya", "Uganda", "Tanzania", "Nigeria", "Ghana", "South Africa", "Ethiopi
 CUR = {"Kenya": "Ksh", "Uganda": "UGX", "Tanzania": "TZS", "Nigeria": "NGN", "Ghana": "GHS", "South Africa": "ZAR", "Ethiopia": "ETB", "Rwanda": "RWF", "India": "INR", "USA": "USD", "UK": "GBP", "Other": "USD"}
 def T(k):
     if session.get('lang') == 'sw':
-        d = {'welcome': 'Karibu! Wewe Ni Nani?', 'farmer': 'MIMI NI MKULIMA', 'buyer': 'MIMI NI MNUNUZI', 'safety': 'Kaa Salama - Soma Hii!', 'market': 'SOKO LA KIMATAIFA', 'search': 'TAFUTA'}
+        d = {}
+        d['welcome'] = 'Karibu! Wewe Ni Nani?'
+        d['farmer'] = 'MIMI NI MKULIMA'
+        d['buyer'] = 'MIMI NI MNUNUZI'
+        d['market'] = 'SOKO LA KIMATAIFA'
+        d['search'] = 'TAFUTA'
     else:
-        d = {'welcome': 'Welcome! Who Are You?', 'farmer': 'I AM A FARMER', 'buyer': 'I AM A BUYER', 'safety': 'Stay Safe - Read This!', 'market': 'GLOBAL MARKET', 'search': 'SEARCH'}
+        d = {}
+        d['welcome'] = 'Welcome! Who Are You?'
+        d['farmer'] = 'I AM A FARMER'
+        d['buyer'] = 'I AM A BUYER'
+        d['market'] = 'GLOBAL MARKET'
+        d['search'] = 'SEARCH'
     return d.get(k, k)
 STYLE = "<style>"
 STYLE += "body{font-family:Arial;background:#f2f7f2;margin:0;padding-bottom:100px}"
@@ -199,27 +224,74 @@ def card(it, i, can=False, order=True):
         con = ""
     else:
         con = "<div class='contact'>"
-        con += "<a class='call' href='tel:" + it.get('phone', '') + "'>CALL</a>"
-        con += "<a class='wa' href='https://wa.me/" + ph + "'>WHATSAPP</a>"
-        con += "<a class='sms' href='sms:" + it.get('phone', '') + "'>SMS</a></div>"
+        con += "<a class='call' href='tel:"
+        con += it.get('phone', '')
+        con += "'>CALL</a>"
+        con += "<a class='wa' href='https://wa.me/"
+        con += ph
+        con += "'>WHATSAPP</a>"
+        con += "<a class='sms' href='sms:"
+        con += it.get('phone', '')
+        con += "'>SMS</a></div>"
     if sold or not order:
         ob = ""
     else:
-        ob = "<a class='btn' href='/order/" + str(i) + "'>ORDER NOW</a>"
+        ob = "<a class='btn' href='/order/"
+        ob += str(i)
+        ob += "'>ORDER NOW</a>"
     if can:
-        db = "<a class='btn del' href='/delete/" + str(i) + "'>DELETE</a>"
-        db += "<a class='small-link' href='/edit/" + str(i) + "'>Edit</a> "
-        db += "<a class='small-link' href='/mark_sold/" + str(i) + "'>Mark Sold</a>"
+        db = "<a class='btn del' href='/delete/"
+        db += str(i)
+        db += "'>DELETE</a>"
+        db += "<a class='small-link' href='/edit/"
+        db += str(i)
+        db += "'>Edit</a> "
+        db += "<a class='small-link' href='/mark_sold/"
+        db += str(i)
+        db += "'>Mark Sold</a>"
     else:
         db = ""
-    h = "<div class='card'>" + img
-    h += "<h2>" + it.get('type', '') + " - " + it.get('item', '') + "</h2>"
-    h += "<p>" + it.get('farmer', '') + " | " + it.get('location', '') + " | " + it.get('country', '') + " | " + st + "</p>"
-    h += "<p>Rating: " + str(it.get('rating_avg', 'New')) + " | Grade: " + it.get('grade', '') + " | Harvest: " + it.get('harvest', '') + "</p>"
-    h += "<p>" + it.get('details', '') + "</p>"
-    h += "<p class='price'>Qty: " + it.get('qty', '') + " " + it.get('unit', 'Kg') + " | Price: " + cur + " " + it.get('price', '') + "</p>"
-    h += con + ob + db
-    h += "<a class='report' href='/report/" + str(i) + "'>Report If Fake</a></div>"
+    h = "<div class='card'>"
+    h += img
+    h += "<h2>"
+    h += it.get('type', '')
+    h += " - "
+    h += it.get('item', '')
+    h += "</h2>"
+    h += "<p>"
+    h += it.get('farmer', '')
+    h += " | "
+    h += it.get('location', '')
+    h += " | "
+    h += it.get('country', '')
+    h += " | "
+    h += st
+    h += "</p>"
+    h += "<p>Rating: "
+    h += str(it.get('rating_avg', 'New'))
+    h += " | Grade: "
+    h += it.get('grade', '')
+    h += " | Harvest: "
+    h += it.get('harvest', '')
+    h += "</p>"
+    h += "<p>"
+    h += it.get('details', '')
+    h += "</p>"
+    h += "<p class='price'>Qty: "
+    h += it.get('qty', '')
+    h += " "
+    h += it.get('unit', 'Kg')
+    h += " | Price: "
+    h += cur
+    h += " "
+    h += it.get('price', '')
+    h += "</p>"
+    h += con
+    h += ob
+    h += db
+    h += "<a class='report' href='/report/"
+    h += str(i)
+    h += "'>Report If Fake</a></div>"
     return h
 @app.route('/lang/<lg>')
 def set_lang(lg):
@@ -231,7 +303,9 @@ def home():
         l = "<a class='lang' href='/lang/sw'>SW | EN</a>"
     else:
         l = "<a class='lang' href='/lang/en'>EN | SW</a>"
-    h = STYLE + "<div style='position:relative'>" + l
+    h = STYLE
+    h += "<div style='position:relative'>"
+    h += l
     h += "<div class='header'>"
     h += "<img class='owner-photo' src='/static/uploads/tonny.jpg'>"
     h += "<h1>FARMERLINK</h1>"
@@ -242,10 +316,16 @@ def home():
     h += "<div class='safety'><h2>Your Safety Matters</h2>"
     h += "<p>Trade safely. Verify buyers and farmers.<br>Meet in safe public places.</p></div>"
     h += "<div class='card' style='text-align:center'>"
-    h += "<h2>" + T('welcome') + "</h2>"
+    h += "<h2>"
+    h += T('welcome')
+    h += "</h2>"
     h += "<p>Choose how you want to use FarmerLink to continue.</p>"
-    h += "<a class='btn' href='/login-page'>" + T('farmer') + "<br><span style='font-size:22px'>Sell crops, products and more</span></a>"
-    h += "<a class='btn btn-outline' href='/market'>" + T('buyer') + "<br><span style='font-size:22px'>Find fresh produce and connect</span></a>"
+    h += "<a class='btn' href='/login-page'>"
+    h += T('farmer')
+    h += "<br><span style='font-size:22px'>Sell crops, products and more</span></a>"
+    h += "<a class='btn btn-outline' href='/market'>"
+    h += T('buyer')
+    h += "<br><span style='font-size:22px'>Find fresh produce and connect</span></a>"
     h += "</div>"
     h += "<div class='features'><div>Fresh Produce</div><div>Trusted Trade</div><div>Worldwide Reach</div></div>"
     h += "<p style='text-align:center'><a href='/privacy'>Privacy and Terms</a></p></div>"
@@ -255,13 +335,18 @@ def home():
 def lp():
     o = ""
     for c in C:
-        o += "<option>" + c + "</option>"
-    h = STYLE + "<div class='header'><h1>Farmer Login</h1><p>Secure - PIN is Private</p></div>"
+        o += "<option>"
+        o += c
+        o += "</option>"
+    h = STYLE
+    h += "<div class='header'><h1>Farmer Login</h1><p>Secure - PIN is Private</p></div>"
     h += "<div class='wrap'><div class='card'>"
     h += "<form action='/login' method='post'>"
     h += "<label>Name</label><input name='name' required>"
     h += "<label>Phone +254...</label><input name='phone' required>"
-    h += "<label>Country</label><select name='country'>" + o + "</select>"
+    h += "<label>Country</label><select name='country'>"
+    h += o
+    h += "</select>"
     h += "<label>Location</label><input name='location' required>"
     h += "<label>PIN</label><input name='pin' type='password' required>"
     h += "<button>CONTINUE</button></form></div></div>"
@@ -272,24 +357,40 @@ def login():
     u = load(USERS)
     ex = [x for x in u if x['phone'] == f['phone']]
     if ex and ex[0]['pin'] != hp(f['pin']):
-        h = STYLE + "<div class='wrap'><div class='card'><h2>Wrong PIN</h2>"
+        h = STYLE
+        h += "<div class='wrap'><div class='card'><h2>Wrong PIN</h2>"
         h += "<a class='btn' href='/login-page'>Try Again</a></div></div>"
         return render_template_string(h)
     if not ex:
-        u.append({'name': f['name'], 'phone': f['phone'], 'location': f['location'], 'country': f['country'], 'pin': hp(f['pin'])})
+        nu = {}
+        nu['name'] = f['name']
+        nu['phone'] = f['phone']
+        nu['location'] = f['location']
+        nu['country'] = f['country']
+        nu['pin'] = hp(f['pin'])
+        u.append(nu)
         save(USERS, u)
-    session['temp'] = {'name': f['name'], 'phone': f['phone'], 'location': f['location'], 'country': f['country']}
+    session['temp'] = {}
+    session['temp']['name'] = f['name']
+    session['temp']['phone'] = f['phone']
+    session['temp']['location'] = f['location']
+    session['temp']['country'] = f['country']
     otp = str(random.randint(1000, 9999))
     session['otp'] = otp
-    h = STYLE + "<div class='wrap'><div class='card'><h2>Enter OTP Code</h2>"
-    h += "<p>DEMO OTP: <b style='font-size:40px;color:green'>" + otp + "</b></p>"
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>Enter OTP Code</h2>"
+    h += "<p>DEMO OTP: <b style='font-size:40px;color:green'>"
+    h += otp
+    h += "</b></p>"
     h += "<p class='small'>In real app this comes by SMS.</p>"
-    h += "<form action='/verify_otp' method='post'><input name='otp' required><button>VERIFY OTP</button></form></div></div>"
+    h += "<form action='/verify_otp' method='post'>"
+    h += "<input name='otp' required><button>VERIFY OTP</button></form></div></div>"
     return render_template_string(h)
 @app.route('/verify_otp', methods=['POST'])
 def vo():
     if request.form.get('otp') != session.get('otp'):
-        h = STYLE + "<div class='wrap'><div class='card'><h2>Wrong OTP</h2>"
+        h = STYLE
+        h += "<div class='wrap'><div class='card'><h2>Wrong OTP</h2>"
         h += "<a class='btn' href='/login-page'>Try Again</a></div></div>"
         return render_template_string(h)
     session['user'] = session.get('temp')
@@ -308,9 +409,18 @@ def dash():
         cards += card(it, idx, can, False)
     if not cards:
         cards = "<p>No listings yet.</p>"
-    h = STYLE + "<div class='header'><h1>Welcome, " + u['name'] + "!</h1>"
-    h += "<p>" + u['country'] + " | " + u['location'] + "</p>"
-    h += "<p>My Listings: " + str(len(my)) + "</p></div>"
+    h = STYLE
+    h += "<div class='header'><h1>Welcome, "
+    h += u['name']
+    h += "!</h1>"
+    h += "<p>"
+    h += u['country']
+    h += " | "
+    h += u['location']
+    h += "</p>"
+    h += "<p>My Listings: "
+    h += str(len(my))
+    h += "</p></div>"
     h += "<div class='wrap'><div class='card'><h2>Add Crop To Sell</h2>"
     h += "<form action='/add' method='post' enctype='multipart/form-data'>"
     h += "<label>Type</label><select name='type'><option>Crop</option><option>Animals</option><option>Seeds</option></select>"
@@ -323,10 +433,12 @@ def dash():
     h += "<label>Price</label><input name='price' type='number' required>"
     h += "<label>Photo</label><input type='file' name='photo' accept='image/*'>"
     h += "<button>ADD FOR SALE</button></form></div>"
-    h += "<h2>Global Market</h2>" + cards
+    h += "<h2>Global Market</h2>"
+    h += cards
     h += "<a class='btn btn-blue' href='/market'>VIEW MARKET</a>"
     h += "<a class='btn btn-yellow' href='/my_orders'>MY ORDERS</a>"
-    h += "<a class='btn del' href='/logout'>LOG OUT</a></div>" + nav('h')
+    h += "<a class='btn del' href='/logout'>LOG OUT</a></div>"
+    h += nav('h')
     return render_template_string(h)
 @app.route('/market')
 def market():
@@ -341,11 +453,20 @@ def market():
         cards += card(it, idx, False, True)
     if not cards:
         cards = "<p>No products found.</p>"
-    h = STYLE + "<div class='header'><h1>" + T('market') + "</h1><p>Buy From Farmers Anywhere</p></div>"
-    h += "<div class='wrap'><form method='get' action='/market'><input name='search' placeholder='Search...'><button>" + T('search') + "</button></form>"
+    h = STYLE
+    h += "<div class='header'><h1>"
+    h += T('market')
+    h += "</h1><p>Buy From Farmers Anywhere</p></div>"
+    h += "<div class='wrap'>"
+    h += "<form method='get' action='/market'>"
+    h += "<input name='search' placeholder='Search...'>"
+    h += "<button>"
+    h += T('search')
+    h += "</button></form>"
     h += cards
     h += "<a class='btn' href='/login-page'>I AM A FARMER</a>"
-    h += "<a class='btn btn-blue' href='/'>HOME</a></div>" + nav('m')
+    h += "<a class='btn btn-blue' href='/'>HOME</a></div>"
+    h += nav('m')
     return render_template_string(h)
 @app.route('/order/<int:i>')
 def op(i):
@@ -353,28 +474,13 @@ def op(i):
     if not (0 <= i < len(items)):
         return redirect('/market')
     it = items[i]
-    h = STYLE + "<div class='wrap'><div class='card'><h2>Order " + it.get('item', '') + "</h2>"
-    h += "<p>From " + it.get('farmer', '') + " - " + it.get('price', '') + " per " + it.get('unit', 'Kg') + "</p>"
-    h += "<form method='post' action='/place_order/" + str(i) + "'>"
-    h += "<label>Your Name</label><input name='buyer_name' required>"
-    h += "<label>Your Phone</label><input name='buyer_phone' required>"
-    h += "<label>How many?</label><input name='want_qty' required>"
-    h += "<button>PLACE ORDER</button></form></div></div>"
-    return render_template_string(h)
-@app.route('/place_order/<int:i>', methods=['POST'])
-def po(i):
-    o = load(ORDERS)
-    o.append({'listing_id': i, 'buyer_name': request.form.get('buyer_name', ''), 'buyer_phone': request.form.get('buyer_phone', ''), 'qty': request.form.get('want_qty', ''), 'status': 'Pending', 'paid': 'Not Paid', 'rating': 0})
-    save(ORDERS, o)
-    a = load(ORDERS)
-    if a and a[-1].get('id') is not None:
-        oid = a[-1]['id']
-    else:
-        oid = len(a) - 1
-    return redirect('/pay/' + str(oid))
-@app.route('/pay/<int:oid>')
-def pay(oid):
-    h = STYLE + "<div class='wrap'><div class='card'><h2>Pay with M-Pesa</h2>"
-    h += "<p>DEMO M-Pesa - Paybill 522522 | Account FARMERLINK | Till 123456</p>"
-    h += "<a class='btn' href='/mark_paid/" + str(oid) + "'>I HAVE PAID WITH M-PESA</a>"
-    h += "
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>Order "
+    h += it.get('item', '')
+    h += "</h2>"
+    h += "<p>From "
+    h += it.get('farmer', '')
+    h += " - "
+    h += it.get('price', '')
+    h += " per "
+    
