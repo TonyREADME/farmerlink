@@ -287,3 +287,97 @@ def market():
     html += "<form method='get' action='/market'><input name='search' placeholder='Search Maize, Bungoma, Farmer...' value='" + search_val + "'><button>SEARCH</button></form>"
     html += cards + "<a class='btn' href='/login-page'>I AM A FARMER</a><a class='btn btn-blue' href='/'>HOME</a><p style='text-align:center'><a href='/privacy'>Privacy and Terms</a></p></div>"
     return render_template_string(html)
+
+
+@app.route('/order/<int:idx>')
+def order_page(idx):
+    items=load(DB,[])
+    if not (0<=idx<len(items)): return redirect('/market')
+    it=items[idx]
+    if it.get('status2')=='Sold': return redirect('/market')
+    farmer=it.get('farmer') or ''; loc=it.get('location') or ''; price=it.get('price') or ''; unit=it.get('unit') or 'Kg'; qty=it.get('qty') or ''; item=it.get('item') or ''
+    cur=CURRENCIES.get(it.get('country','Other'),'Ksh')
+    html = STYLE + "<div class='wrap'><div class='card'><h2>Order " + item + "</h2><p>From " + farmer + " - " + loc + " - " + cur + " " + price + " per " + unit + " - Available " + qty + " " + unit + "</p>"
+    html += "<form method='post' action='/place_order/" + str(idx) + "'><label>Your Name</label><input name='buyer_name' placeholder='Your Name' required><label>Your Phone</label><input name='buyer_phone' placeholder='0742...' required><label>How many do you want?</label><input name='want_qty' placeholder='e.g 2' required><button>SEND ORDER ON WHATSAPP</button></form>"
+    html += "<p class='small'>No registration needed. This will open WhatsApp to the farmer.</p><a class='btn btn-blue' href='/market'>Back To Market</a></div></div>"
+    return render_template_string(html)
+
+@app.route('/place_order/<int:idx>', methods=['POST'])
+def place_order(idx):
+    items=load(DB,[])
+    if not (0<=idx<len(items)): return redirect('/market')
+    it=items[idx]
+    buyer=request.form.get('buyer_name',''); bphone=request.form.get('buyer_phone',''); want=request.form.get('want_qty','')
+    farmer=it.get('farmer') or ''; item=it.get('item') or ''; unit=it.get('unit') or 'Kg'; price=it.get('price') or ''
+    ph=clean_phone(it.get('phone') or '')
+    msg="Hi " + farmer + ", I am " + buyer + " (" + bphone + "). I saw your " + item + " on FARMERLINK. I want to buy " + want + " " + unit + " at " + price + ". Is it still available?"
+    import urllib.parse
+    wa_link="https://wa.me/" + ph + "?text=" + urllib.parse.quote(msg)
+    return redirect(wa_link)
+
+@app.route('/add', methods=['POST'])
+def add():
+    if 'user' not in session: return redirect('/login-page')
+    u=session['user']; photo=""
+    f=request.files.get('photo')
+    if f and f.filename:
+        data=f.read()
+        if len(data) > 900000:
+            return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Photo Too Big!</h2><p>Please choose a smaller photo under 1MB and try again.</p><a class='btn' href='/dashboard'>Go Back</a></div></div>")
+        photo="data:image/jpeg;base64,"+base64.b64encode(data).decode()
+    new_item={'farmer':u['name'],'phone':u['phone'],'location':u['location'],'country':u['country'],'type':request.form['type'],'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'photo':photo,'unit':request.form.get('unit','Kg')}
+    save_new_listing(new_item)
+    return redirect('/dashboard')
+
+@app.route('/edit/<int:idx>', methods=['GET','POST'])
+def edit(idx):
+    if 'user' not in session: return redirect('/login-page')
+    items=load(DB,[])
+    if not (0<=idx<len(items)) or items[idx]['phone']!=session['user']['phone']:
+        return redirect('/dashboard')
+    it=items[idx]
+    if request.method=='POST':
+        update_listing_by_idx(idx, {'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'unit':request.form.get('unit','Kg')})
+        return redirect('/dashboard')
+    item_name = it.get('item','')
+    details_val = it.get('details','')
+    qty_val = it.get('qty','')
+    unit_val = it.get('unit','Kg')
+    price_val = it.get('price','')
+    html = STYLE + "<div class='wrap'><div class='card'><h2>Edit " + item_name + "</h2>"
+    html += "<form method='post'><label>Name</label><input name='item' value='" + item_name + "' required>"
+    html += "<label>Details</label><textarea name='details'>" + details_val + "</textarea>"
+    html += "<label>Quantity</label><input name='qty' value='" + qty_val + "' required>"
+    html += "<label>Unit</label><select name='unit'><option>" + unit_val + "</option><option>Kg</option><option>90 kg bag</option><option>50 kg bag</option><option>Crate</option><option>Bunch</option></select>"
+    html += "<label>Price</label><input name='price' value='" + price_val + "' required><button>SAVE CHANGES</button></form>"
+    html += "<a class='btn btn-blue' href='/dashboard'>Back</a></div></div>"
+    return render_template_string(html)
+
+@app.route('/mark_sold/<int:idx>')
+def mark_sold(idx):
+    if 'user' not in session: return redirect('/login-page')
+    items=load(DB,[])
+    if 0<=idx<len(items) and items[idx]['phone']==session['user']['phone']:
+        mark_sold_by_idx(idx)
+    return redirect('/dashboard')
+
+@app.route('/delete/<int:idx>')
+def delete(idx):
+    if 'user' not in session: return redirect('/login-page')
+    items=load(DB,[])
+    if 0<=idx<len(items) and items[idx]['phone']==session['user']['phone']:
+        delete_listing_by_idx(idx)
+    return redirect('/dashboard')
+
+@app.route('/report/<int:idx>')
+def report(idx):
+    reps=load(REPORTS,[]); reps.append({'idx':idx}); save(REPORTS,reps)
+    return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Thank You - Report Received</h2><p>Our safety team will review this listing. For your safety, do not contact this seller if you feel unsafe.</p><a class='btn' href='/market'>Back To Market</a></div></div>")
+
+@app.route('/privacy')
+def privacy():
+    return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>Privacy Policy and Terms - FarmerLink</h2><p><b>What we collect:</b> Name, phone, location, country, crop listings. Only to connect farmers and buyers.</p><p><b>What we do NOT do:</b> We do not sell your data. We do not show your PIN to anyone. We do not store M-Pesa PINs.</p><p><b>Your phone:</b> Your phone is shown so buyers can Call / WhatsApp you. If you don't want it public, don't register.</p><p><b>Payments:</b> FarmerLink does not handle payments. Buyer and farmer agree payment directly (cash / M-Pesa). FarmerLink is not responsible for payment disputes, but we will remove dishonest users.</p><p><b>Contact:</b> FarmerLink - Tonny, Webuye, Bungoma, Kenya</p><a class='btn' href='/'>Back Home</a></div></div>")
+
+@app.route('/logout')
+def logout(): session.clear(); return redirect('/')
+if __name__=='__main__': app.run(host='0.0.0.0',port=10000)
