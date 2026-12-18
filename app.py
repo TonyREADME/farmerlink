@@ -213,4 +213,52 @@ def uo(oid,st):
     o=load(ORDERS,[])
     for x in o:
         if str(x.get('id'))==str(oid) or o.index(x)==oid: x['status']=st
-    save(ORDERS,o);return redirect('/my_orders')
+    save(ORDERS,o);return redirect('/my_orders'@app.route('/rate/<int:oid>',methods=['GET','POST'])
+def rate(oid):
+    if request.method=='POST':
+        o=load(ORDERS,[])
+        for x in o:
+            if str(x.get('id'))==str(oid) or o.index(x)==oid: x['rating']=int(request.form.get('stars','5'));x['status']='Completed'
+        save(ORDERS,o);return redirect('/my_orders')
+    return render_template_string(S+"<div class='wrap'><div class='card'><h2>Rate Farmer</h2><form method='post'><select name='stars'><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><button>SUBMIT RATING</button></form></div></div>")
+@app.route('/add',methods=['POST'])
+def add():
+    if 'user' not in session: return redirect('/login-page')
+    u=session['user'];photo="";f=request.files.get('photo')
+    if f and f.filename:
+        d=f.read()
+        if len(d)>900000: return render_template_string(S+"<div class='wrap'><div class='card'><h2>Photo Too Big!</h2><a class='btn' href='/dashboard'>Go Back</a></div></div>")
+        photo="data:image/jpeg;base64,"+base64.b64encode(d).decode()
+    save_new({'farmer':u['name'],'phone':u['phone'],'location':u['location'],'country':u['country'],'type':request.form['type'],'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'photo':photo,'unit':request.form.get('unit','Kg'),'harvest':request.form.get('harvest',''),'grade':request.form.get('grade','')})
+    return redirect('/dashboard')
+@app.route('/edit/<int:i>',methods=['GET','POST'])
+def edit(i):
+    if 'user' not in session: return redirect('/login-page')
+    items=load(DB,[])
+    if not (0<=i<len(items)) or items[i]['phone']!=session['user']['phone']: return redirect('/dashboard')
+    it=items[i]
+    if request.method=='POST':
+        upd_idx(i,{'item':request.form['item'],'details':request.form['details'],'qty':request.form['qty'],'price':request.form['price'],'unit':request.form.get('unit','Kg'),'harvest':request.form.get('harvest',''),'grade':request.form.get('grade','')});return redirect('/dashboard')
+    h=S+"<div class='wrap'><div class='card'><h2>Edit "+it.get('item','')+"</h2><form method='post'><input name='item' value='"+it.get('item','')+"' required><textarea name='details'>"+it.get('details','')+"</textarea><input name='qty' value='"+it.get('qty','')+"' required><input name='price' value='"+it.get('price','')+"' required><input name='harvest' type='date' value='"+it.get('harvest','')+"'><input name='grade' value='"+it.get('grade','')+"'><button>SAVE</button></form></div></div>"
+    return render_template_string(h)
+@app.route('/mark_sold/<int:i>')
+def ms(i):
+    items=load(DB,[])
+    if 0<=i<len(items) and items[i]['phone']==session['user']['phone']: sold_idx(i)
+    return redirect('/dashboard')
+@app.route('/delete/<int:i>')
+def dl(i):
+    items=load(DB,[])
+    if 0<=i<len(items) and items[i]['phone']==session['user']['phone']: del_idx(i)
+    return redirect('/dashboard')
+@app.route('/report/<int:i>')
+def rep(i):
+    return render_template_string(S+"<div class='wrap'><div class='card'><h2>Thank You - Report Received</h2><a class='btn' href='/market'>Back To Market</a></div></div>")
+@app.route('/privacy')
+def priv():
+    return render_template_string(S+"<div class='wrap'><div class='card'><h2>Privacy - FarmerLink</h2><p>We do not sell your data. We do not show your PIN. M-Pesa is demo until Daraja keys added.</p><p>Developer, Webuye, Bungoma, Kenya</p><a class='btn' href='/'>Back Home</a></div></div>")
+@app.route('/logout')
+def lo():
+    session.clear();return redirect('/')
+if __name__=='__main__':
+    app.run(host='0.0.0.0',port=10000)
