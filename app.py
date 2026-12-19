@@ -870,7 +870,7 @@ def po2(i):
         oid = len(a) - 1
     if go_pay:
         return redirect('/pay/' + str(oid))
-    return redirect('/my_orders')n
+    return redirect('/my_orders')
 
 # ===== FIX ORDER - PASTE BELOW MAIN =====
 @app.route('/order/<int:pid>', methods=['GET', 'POST'])
