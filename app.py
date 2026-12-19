@@ -307,7 +307,7 @@ def home():
     h += "<div style='position:relative'>"
     h += l
     h += "<div class='header'>"
-    h += "<img class='owner-photo' src=' /IMG-20261218-WA7214.jpg'>"
+    h += "<img class='owner-photo' src=' static/IMG-20261218-WA7214.jpg'>"
     h += "<h1>FARMERLINK</h1>"
     h += "<p>Global Marketplace - Farmers and<br>Buyers Worldwide</p>"
     h += "<p style='font-size:26px'>By Developer - Webuye, Bungoma, Kenya</p>"
