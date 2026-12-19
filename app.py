@@ -484,3 +484,329 @@ def op(i):
     h += it.get('price', '')
     h += " per "
     
+@app.route('/place_order/<int:i>', methods=['POST'])
+def po(i):
+    o = load(ORDERS)
+    no = {}
+    no['listing_id'] = i
+    no['buyer_name'] = request.form.get('buyer_name', '')
+    no['buyer_phone'] = request.form.get('buyer_phone', '')
+    no['qty'] = request.form.get('want_qty', '')
+    no['status'] = 'Pending'
+    no['paid'] = 'Not Paid'
+    no['rating'] = 0
+    o.append(no)
+    save(ORDERS, o)
+    a = load(ORDERS)
+    if a and a[-1].get('id') is not None:
+        oid = a[-1]['id']
+    else:
+        oid = len(a) - 1
+    return redirect('/pay/' + str(oid))
+@app.route('/pay/<int:oid>')
+def pay(oid):
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>Pay with M-Pesa</h2>"
+    h += "<p>DEMO M-Pesa - Paybill 522522 | Account FARMERLINK | Till 123456</p>"
+    h += "<a class='btn' href='/mark_paid/"
+    h += str(oid)
+    h += "'>I HAVE PAID WITH M-PESA</a>"
+    h += "<a class='btn btn-blue' href='/my_orders'>Skip - Pay Cash</a></div></div>"
+    return render_template_string(h)
+@app.route('/mark_paid/<int:oid>')
+def mp(oid):
+    o = load(ORDERS)
+    for x in o:
+        if str(x.get('id')) == str(oid) or o.index(x) == oid:
+            x['paid'] = 'Paid via M-Pesa'
+    save(ORDERS, o)
+    return redirect('/my_orders')
+@app.route('/my_orders')
+@app.route('/chats')
+@app.route('/chat')
+@app.route('/orders')
+def mo():
+    o = load(ORDERS)
+    items = load(DB)
+    h = STYLE
+    h += "<div class='header'><h1>MY ORDERS</h1><p>Track - Pending / Accepted / Completed</p></div><div class='wrap'>"
+    if not o:
+        h += "<div class='card'><p>No orders yet.</p></div>"
+    for idx, x in enumerate(o):
+        if 0 <= x['listing_id'] < len(items):
+            nm = items[x['listing_id']].get('item', '?')
+        else:
+            nm = "?"
+        if x.get('id') is not None:
+            oid = x.get('id')
+        else:
+            oid = idx
+        h += "<div class='card'><h2>Order: "
+        h += nm
+        h += "</h2>"
+        h += "<p>Buyer: "
+        h += x['buyer_name']
+        h += " | Qty: "
+        h += x['qty']
+        h += "</p>"
+        h += "<p>Status: <b>"
+        h += x['status']
+        h += "</b> | Payment: <b>"
+        h += x['paid']
+        h += "</b></p>"
+        h += "<a class='btn' href='/update_order/"
+        h += str(oid)
+        h += "/Accepted'>Accept</a>"
+        h += "<a class='btn btn-blue' href='/update_order/"
+        h += str(oid)
+        h += "/Completed'>Completed</a>"
+        h += "<a class='small-link' href='/update_order/"
+        h += str(oid)
+        h += "/Cancelled'>Cancel</a> "
+        h += "<a class='small-link' href='/rate/"
+        h += str(oid)
+        h += "'>Rate Farmer</a></div>"
+    h += "<a class='btn' href='/market'>Back To Market</a></div>"
+    h += nav('o')
+    return render_template_string(h)
+@app.route('/update_order/<int:oid>/<st>')
+def uo(oid, st):
+    o = load(ORDERS)
+    for x in o:
+        if str(x.get('id')) == str(oid) or o.index(x) == oid:
+            x['status'] = st
+    save(ORDERS, o)
+    return redirect('/my_orders')
+@app.route('/rate/<int:oid>', methods=['GET', 'POST'])
+def rate(oid):
+    if request.method == 'POST':
+        o = load(ORDERS)
+        for x in o:
+            if str(x.get('id')) == str(oid) or o.index(x) == oid:
+                x['rating'] = int(request.form.get('stars', '5'))
+                x['status'] = 'Completed'
+        save(ORDERS, o)
+        return redirect('/my_orders')
+    h = STYLE
+    h += "<div class='wrap'>"
+    h += "<div class='card'><h2>Rate Farmer</h2>"
+    h += "<form method='post'>"
+    h += "<select name='stars'>"
+    h += "<option>5</option>"
+    h += "<option>4</option>"
+    h += "<option>3</option>"
+    h += "<option>2</option>"
+    h += "<option>1</option>"
+    h += "</select>"
+    h += "<button>SUBMIT RATING</button>"
+    h += "</form></div></div>"
+    return render_template_string(h)
+@app.route('/add', methods=['POST'])
+def add():
+    if 'user' not in session:
+        return redirect('/login-page')
+    u = session['user']
+    photo = ""
+    f = request.files.get('photo')
+    if f and f.filename:
+        d = f.read()
+        if len(d) > 900000:
+            h = STYLE
+            h += "<div class='wrap'><div class='card'><h2>Photo Too Big!</h2>"
+            h += "<a class='btn' href='/dashboard'>Go Back</a></div></div>"
+            return render_template_string(h)
+        photo = "data:image/jpeg;base64," + base64.b64encode(d).decode()
+    if DATABASE_URL:
+        c = get_db()
+        cur = c.cursor()
+        cur.execute("INSERT INTO listings (farmer, phone, location, country, type, item, details, qty, price, photo, unit, status2, harvest, grade) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Available', %s, %s)", (u['name'], u['phone'], u['location'], u['country'], request.form['type'], request.form['item'], request.form['details'], request.form['qty'], request.form['price'], photo, request.form.get('unit', 'Kg'), request.form.get('harvest', ''), request.form.get('grade', '')))
+        c.commit()
+        c.close()
+    else:
+        items = load(DB)
+        ni = {}
+        ni['farmer'] = u['name']
+        ni['phone'] = u['phone']
+        ni['location'] = u['location']
+        ni['country'] = u['country']
+        ni['type'] = request.form['type']
+        ni['item'] = request.form['item']
+        ni['details'] = request.form['details']
+        ni['qty'] = request.form['qty']
+        ni['price'] = request.form['price']
+        ni['photo'] = photo
+        ni['unit'] = request.form.get('unit', 'Kg')
+        ni['harvest'] = request.form.get('harvest', '')
+        ni['grade'] = request.form.get('grade', '')
+        ni['status2'] = 'Available'
+        ni['rating_avg'] = 'New'
+        items.append(ni)
+        save(DB, items)
+    return redirect('/dashboard')
+@app.route('/edit/<int:i>', methods=['GET', 'POST'])
+def edit(i):
+    if 'user' not in session:
+        return redirect('/login-page')
+    items = load(DB)
+    if not (0 <= i < len(items)) or items[i]['phone'] != session['user']['phone']:
+        return redirect('/dashboard')
+    it = items[i]
+    if request.method == 'POST':
+        if not DATABASE_URL:
+            it['item'] = request.form['item']
+            it['details'] = request.form['details']
+            it['qty'] = request.form['qty']
+            it['price'] = request.form['price']
+            it['unit'] = request.form.get('unit', 'Kg')
+            it['harvest'] = request.form.get('harvest', '')
+            it['grade'] = request.form.get('grade', '')
+            save(DB, items)
+        else:
+            c = get_db()
+            cur = c.cursor()
+            cur.execute("UPDATE listings SET item = %s, details = %s, qty = %s, price = %s, unit = %s, harvest = %s, grade = %s WHERE id = %s", (request.form['item'], request.form['details'], request.form['qty'], request.form['price'], request.form.get('unit', 'Kg'), request.form.get('harvest', ''), request.form.get('grade', ''), it['_db_id']))
+            c.commit()
+            c.close()
+        return redirect('/dashboard')
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>Edit "
+    h += it.get('item', '')
+    h += "</h2>"
+    h += "<form method='post'>"
+    h += "<input name='item' value='"
+    h += it.get('item', '')
+    h += "' required>"
+    h += "<textarea name='details'>"
+    h += it.get('details', '')
+    h += "</textarea>"
+    h += "<input name='qty' value='"
+    h += it.get('qty', '')
+    h += "' required>"
+    h += "<input name='price' value='"
+    h += it.get('price', '')
+    h += "' required>"
+    h += "<input name='harvest' type='date' value='"
+    h += it.get('harvest', '')
+    h += "'>"
+    h += "<input name='grade' value='"
+    h += it.get('grade', '')
+    h += "'>"
+    h += "<button>SAVE</button></form></div></div>"
+    return render_template_string(h)
+@app.route('/mark_sold/<int:i>')
+def ms(i):
+    items = load(DB)
+    if 0 <= i < len(items) and items[i]['phone'] == session['user']['phone']:
+        if not DATABASE_URL:
+            items[i]['status2'] = 'Sold'
+            save(DB, items)
+        else:
+            c = get_db()
+            cur = c.cursor()
+            cur.execute("UPDATE listings SET status2 = 'Sold' WHERE id = %s", (items[i]['_db_id'],))
+            c.commit()
+            c.close()
+    return redirect('/dashboard')
+@app.route('/delete/<int:i>')
+def dl(i):
+    items = load(DB)
+    if 0 <= i < len(items) and items[i]['phone'] == session['user']['phone']:
+        if not DATABASE_URL:
+            del items[i]
+            save(DB, items)
+        else:
+            c = get_db()
+            cur = c.cursor()
+            cur.execute("DELETE FROM listings WHERE id = %s", (items[i]['_db_id'],))
+            c.commit()
+            c.close()
+    return redirect('/dashboard')
+@app.route('/report/<int:i>')
+def rep(i):
+    reps = load(REPORTS)
+    reps.append({'idx': i})
+    save(REPORTS, reps)
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>Thank You - Report Received</h2>"
+    h += "<a class='btn' href='/market'>Back To Market</a></div></div>"
+    return render_template_string(h)
+@app.route('/privacy')
+def priv():
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>Privacy - FarmerLink</h2>"
+    h += "<p>We do not sell your data. We do not show your PIN. M-Pesa is demo until Daraja keys added.</p>"
+    h += "<p>Developer, Webuye, Bungoma, Kenya</p>"
+    h += "<a class='btn' href='/'>Back Home</a></div></div>"
+    return render_template_string(h)
+@app.route('/logout')
+def lo():
+    session.clear()
+    return redirect('/')
+@app.route('/track/<int:oid>')
+def track(oid):
+    o = load(ORDERS)
+    for x in o:
+        if str(x.get('id')) == str(oid) or o.index(x) == oid:
+            h = STYLE
+            h += "<div class='wrap'><div class='card'><h2>Order Tracker</h2>"
+            h += "<p>Status: <b>"
+            h += x['status']
+            h += "</b></p>"
+            h += "<p>Payment: <b>"
+            h += x['paid']
+            h += "</b></p>"
+            h += "<a class='btn' href='/my_orders'>Back To Chats</a></div></div>"
+            return render_template_string(h)
+    return redirect('/my_orders')
+@app.route('/stats')
+def stats():
+    u = load(USERS)
+    o = load(ORDERS)
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>FarmerLink Stats</h2>"
+    h += "<p>People Logged In: <b>"
+    h += str(len(u))
+    h += "</b></p>"
+    h += "<p>Total Orders: <b>"
+    h += str(len(o))
+    h += "</b></p>"
+    h += "<a class='btn' href='/'>Back Home</a></div></div>"
+    return render_template_string(h)
+@app.route('/subscribe/<int:i>')
+def sub(i):
+    s = load(SUBS)
+    s.append({'idx': i})
+    save(SUBS, s)
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>Subscribed!</h2>"
+    h += "<p>Your product will stay on top for long time.</p>"
+    h += "<p>DEMO - Pay Ksh 100 via M-Pesa Till 123456</p>"
+    h += "<a class='btn' href='/market'>Back To Market</a></div></div>"
+    return render_template_string(h)
+@app.route('/ai_help', methods=['GET', 'POST'])
+def ai_help():
+    ans = ""
+    if request.method == 'POST':
+        q = request.form.get('q', '').lower()
+        if 'price' in q or 'bei' in q:
+            ans = "Check Market price. Do not sell too cheap. Ask 3 buyers first."
+        elif 'disease' in q or 'ugonjwa' in q:
+            ans = "Remove sick leaves. Spray early morning. Ask agrovet near you."
+        elif 'rain' in q or 'mvua' in q:
+            ans = "Plant after first good rain. Keep soil covered with mulch."
+        elif 'market' in q or 'soko' in q:
+            ans = "Post your product with clear photo, qty, grade and price."
+        else:
+            ans = "Hello farmer. Tell me your crop, your location, and your problem. I will help you sell and farm better."
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>AI Farmer Helper</h2>"
+    h += "<p>"
+    h += ans
+    h += "</p>"
+    h += "<form method='post'>"
+    h += "<input name='q' placeholder='Ask AI - e.g. maize price?' required>"
+    h += "<button>ASK AI</button></form>"
+    h += "<a class='btn btn-blue' href='/market'>Back To Market</a></div></div>"
+    return render_template_string(h)
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=10000)
