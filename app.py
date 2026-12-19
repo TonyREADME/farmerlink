@@ -810,3 +810,64 @@ def ai_help():
     return render_template_string(h)
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=10000)
+
+@app.route('/order/<int:i>')
+def op(i):
+    items = load(DB)
+    if not (0 <= i < len(items)):
+        return redirect('/market')
+    it = items[i]
+    h = STYLE
+    h += "<div class='wrap'><div class='card'><h2>Order "
+    h += it.get('item', '')
+    h += "</h2>"
+    h += "<p>From "
+    h += it.get('farmer', '')
+    h += " - "
+    h += it.get('price', '')
+    h += " per "
+    h += it.get('unit', 'Kg')
+    h += "</p>"
+    h += "<form method='post' action='/place_order/"
+    h += str(i)
+    h += "'>"
+    h += "<label>Your Name</label><input name='buyer_name' required>"
+    h += "<label>Your Phone</label><input name='buyer_phone' required>"
+    h += "<label>How many?</label><input name='want_qty' required>"
+    h += "<label>Payment Option</label>"
+    h += "<select name='pay_opt'>"
+    h += "<option>Pay Before Delivery - M-Pesa</option>"
+    h += "<option>Pay On Delivery - Cash</option>"
+    h += "</select>"
+    h += "<button>PLACE ORDER</button></form>"
+    h += "<a class='btn btn-blue' href='/market'>Back To Market</a>"
+    h += "</div></div>"
+    return render_template_string(h)
+@app.route('/place_order/<int:i>', methods=['POST'])
+def po(i):
+    o = load(ORDERS)
+    pay_opt = request.form.get('pay_opt', '')
+    if 'Before' in pay_opt:
+        paid_txt = 'Pay Before - M-Pesa Pending'
+        go_pay = True
+    else:
+        paid_txt = 'Pay On Delivery - Cash'
+        go_pay = False
+    no = {}
+    no['listing_id'] = i
+    no['buyer_name'] = request.form.get('buyer_name', '')
+    no['buyer_phone'] = request.form.get('buyer_phone', '')
+    no['qty'] = request.form.get('want_qty', '')
+    no['status'] = 'Pending'
+    no['paid'] = paid_txt
+    no['rating'] = 0
+    o.append(no)
+    save(ORDERS, o)
+    a = load(ORDERS)
+    if a and a[-1].get('id') is not None:
+        oid = a[-1]['id']
+    else:
+        oid = len(a) - 1
+    if go_pay:
+        return redirect('/pay/' + str(oid))
+    return redirect('/my_orders')
