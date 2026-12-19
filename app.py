@@ -812,7 +812,7 @@ if __name__ == '__main__':
     app.run(host='0.0.0.0', port=10000)
 
 @app.route('/order/<int:i>')
-def op(i):
+def op2(i):
     items = load(DB)
     if not (0 <= i < len(items)):
         return redirect('/market')
@@ -844,7 +844,7 @@ def op(i):
     h += "</div></div>"
     return render_template_string(h)
 @app.route('/place_order/<int:i>', methods=['POST'])
-def po(i):
+def po2(i):
     o = load(ORDERS)
     pay_opt = request.form.get('pay_opt', '')
     if 'Before' in pay_opt:
