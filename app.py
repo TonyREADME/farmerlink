@@ -870,4 +870,45 @@ def po2(i):
         oid = len(a) - 1
     if go_pay:
         return redirect('/pay/' + str(oid))
-    return redirect('/my_orders')
+    return redirect('/my_orders')n
+
+# ===== FIX ORDER - PASTE BELOW MAIN =====
+@app.route('/order/<int:pid>', methods=['GET', 'POST'])
+def order_fixed(pid):
+    # find product
+    p = None
+    try:
+        for x in products:
+            if int(x.get('id', 0)) == int(pid):
+                p = x
+                break
+    except:
+        p = None
+
+    if not p:
+        return "<h2>Product not found</h2><a href='/market'>Back to Market</a>"
+
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        phone = request.form.get('phone', '').strip()
+        qty = request.form.get('qty', '1').strip()
+        if not name or not phone:
+            return "<h2>Please fill Name and Phone</h2><a href=''>Go Back</a>"
+        try:
+            orders.append({'product': p.get('name'), 'buyer': name, 'phone': phone, 'qty': qty})
+        except:
+            pass
+        return f"<h2>Order Received!</h2><p>{qty} x {p.get('name')} ordered by {name} ({phone})</p><p>Farmer will call you.</p><a href='/market'>Back to Market</a>"
+
+    # GET - show form
+    return f"""
+    <h2>Order {p.get('name')}</h2>
+    <p>Price: {p.get('price')}</p>
+    <form method='POST'>
+    Your Name: <br><input name='name' required><br><br>
+    Phone: <br><input name='phone' required><br><br>
+    Qty: <br><input name='qty' value='1' required><br><br>
+    <button type='submit'>Place Order</button>
+    </form>
+    <br><a href='/market'>Back</a>
+    """
