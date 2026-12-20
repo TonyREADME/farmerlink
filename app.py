@@ -298,7 +298,7 @@ def set_lang(lg):
     session['lang'] = lg
     return redirect('/')
 @app.route('/')
-def home()
+def home():
 return render_template("index.html/templates/index.html")
 @app.route('/login-page')
 def lp():
