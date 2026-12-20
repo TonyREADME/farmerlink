@@ -1,5 +1,5 @@
 from flask import Flask, request, redirect, session
-from flask import render_template_string
+from flask import render_template_string, render_template
 import json, os, hashlib, base64, random
 import psycopg2
 from psycopg2.extras import RealDictCursor
