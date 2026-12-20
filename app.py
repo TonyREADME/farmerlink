@@ -369,7 +369,8 @@ def vo():
         h += "<div class='wrap'><div class='card'><h2>Wrong OTP</h2>"
         h += "<a class='btn' href='/login-page'>Try Again</a></div></div>"
         return render_template_string(h)
-    session['user'] = session.get('temp')
+        session['user'] = session.get('temp')
+    session['notify'] = 'Congratulations ' + session['user']['name'] + '! You are now a member of FarmerLink. Welcome!'
     return redirect('/dashboard')
 @app.route('/dashboard')
 def dash():
