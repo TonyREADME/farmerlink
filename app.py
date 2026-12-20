@@ -299,38 +299,7 @@ def set_lang(lg):
     return redirect('/')
 @app.route('/')
 def home():
-    if session.get('lang') != 'sw':
-        l = "<a class='lang' href='/lang/sw'>SW | EN</a>"
-    else:
-        l = "<a class='lang' href='/lang/en'>EN | SW</a>"
-    h = STYLE
-    h += "<div style='position:relative'>"
-    h += l
-    h += "<div class='header'>"
-    h += "<img class='owner-photo' src=' static/IMG-20261218-WA7214.jpg'>"
-    h += "<h1>FARMERLINK</h1>"
-    h += "<p>Global Marketplace - Farmers and<br>Buyers Worldwide</p>"
-    h += "<p style='font-size:26px'>By Developer - Webuye, Bungoma, Kenya</p>"
-    h += "<span class='badge'>SAFETY FIRST</span></div></div>"
-    h += "<div class='wrap'>"
-    h += "<div class='safety'><h2>Your Safety Matters</h2>"
-    h += "<p>Trade safely. Verify buyers and farmers.<br>Meet in safe public places.</p></div>"
-    h += "<div class='card' style='text-align:center'>"
-    h += "<h2>"
-    h += T('welcome')
-    h += "</h2>"
-    h += "<p>Choose how you want to use FarmerLink to continue.</p>"
-    h += "<a class='btn' href='/login-page'>"
-    h += T('farmer')
-    h += "<br><span style='font-size:22px'>Sell crops, products and more</span></a>"
-    h += "<a class='btn btn-outline' href='/market'>"
-    h += T('buyer')
-    h += "<br><span style='font-size:22px'>Find fresh produce and connect</span></a>"
-    h += "</div>"
-    h += "<div class='features'><div>Fresh Produce</div><div>Trusted Trade</div><div>Worldwide Reach</div></div>"
-    h += "<p style='text-align:center'><a href='/privacy'>Privacy and Terms</a></p></div>"
-    h += "<div class='bottomnav'><a class='active' href='/'>Home</a><a href='/market'>Market</a><a href='/my_orders'>Chats</a><a href='/login-page'>Profile</a></div>"
-    return render_template_string(h)
+    return render_template("index.html")
 @app.route('/login-page')
 def lp():
     o = ""
