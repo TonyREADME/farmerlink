@@ -369,9 +369,9 @@ def vo():
         h += "<div class='wrap'><div class='card'><h2>Wrong OTP</h2>"
         h += "<a class='btn' href='/login-page'>Try Again</a></div></div>"
         return render_template_string(h)
-        session['user'] = session.get('temp')
-    session['notify'] = 'Congratulations ' + session['user']['name'] + '! You are now a member of FarmerLink. Welcome!'
-    return redirect('/dashboard')
+          if session.get('notify'):
+        h += "<div class='card' style='background:#ffe600;'><h2>🔔 Notification</h2><p>" + session.pop('notify') + "</p><a class='btn' style='background:#25D366;' href='https://wa.me/" + session['user']['phone'] + "?text=Congratulations! You are now a member of FarmerLink'>Send Me WhatsApp Congrats</a></div>"
+        return redirect('/dashboard')
 @app.route('/dashboard')
 def dash():
     if 'user' not in session:
