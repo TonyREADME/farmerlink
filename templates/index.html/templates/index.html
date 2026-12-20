@@ -83,8 +83,7 @@ body { background:#f5f5f5; padding-bottom:90px; }
       <div class="loc">📍 {{ p.location }} • {{ p.distance or '5 km away' }}</div>
       <div class="farm">Farm: {{ p.farm or 'Local Farm' }}</div>
       <div class="stars">★★★★★ (4.8)</div>
-      <form action="/order" method="POST"><input type="hidden" name="product" value="{{ p.name }}"><button class="order-btn" type="submit">🛒 Add to Order</button></form>
-    </div>
+      <a href="/market" class="order-btn" style="text-decoration:none;display:block;text-align:center;">🛒 Add to Order</a>
   </div>
   {% endfor %}
 {% else %}
