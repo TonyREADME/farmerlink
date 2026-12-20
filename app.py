@@ -912,3 +912,124 @@ def order_fixed(pid):
     </form>
     <br><a href='/market'>Back</a>
     """
+
+
+# ============================================================
+# FARMERLINK - FREE NOTIFICATIONS (JUMIA STYLE) - PASTE AT BOTTOM
+# ============================================================
+import json as _json
+import os as _os
+from datetime import datetime as _datetime
+
+_NOTIFS_FILE = "notifications.json"
+_USERS_FILE = "users.json"
+
+def _load_json(_file, _default):
+    if _os.path.exists(_file):
+        try:
+            with open(_file) as _f:
+                return _json.load(_f)
+        except:
+            return _default
+    return _default
+
+def _save_json(_file, _data):
+    with open(_file, "w") as _f:
+        _json.dump(_data, _f)
+
+def add_notification(phone, title, message, type="info"):
+    notifs = _load_json(_NOTIFS_FILE, [])
+    notifs.insert(0, {
+        "phone": str(phone),
+        "title": title,
+        "message": message,
+        "type": type,
+        "date": _datetime.now().strftime("%d %b, %I:%M %p"),
+        "read": False
+    })
+    _save_json(_NOTIFS_FILE, notifs)
+
+def add_notification_to_all(title, message, type="info"):
+    users = _load_json(_USERS_FILE, [])
+    # If no users saved yet, still save one for "all" so bell shows
+    if not users:
+        add_notification("all", title, message, type)
+        return
+    for u in users:
+        # u can be dict or string
+        if isinstance(u, dict):
+            ph = u.get("phone", "all")
+        else:
+            ph = str(u)
+        add_notification(ph, title, message, type)
+
+def save_new_farmer(name, phone, location=""):
+    """Call this when a farmer joins. It saves them forever + sends welcome + reminder."""
+    users = _load_json(_USERS_FILE, [])
+    # Don't save same phone twice
+    for u in users:
+        if isinstance(u, dict) and str(u.get("phone")) == str(phone):
+            return users
+    users.append({"name": name, "phone": str(phone), "location": location})
+    _save_json(_USERS_FILE, users)
+    # 1. Congrats Welcome
+    add_notification(str(phone), "🎉 Welcome to FarmerLink!", f"Congrats {name}! You are now a member of FarmerLink. Post your crop today and start selling.", "welcome")
+    # 2. Encourage to post
+    add_notification(str(phone), "🌱 Post Your Crop", "Reminder: Post your crop now. Buyers near you are waiting for fresh produce.", "reminder")
+    # 3. Encouragement
+    add_notification(str(phone), "💪 Keep Going!", "Farmers who post every week sell 3x more. You can do it!", "encourage")
+    return users
+
+def get_unread_count(phone="all"):
+    notifs = _load_json(_NOTIFS_FILE, [])
+    count = 0
+    for n in notifs:
+        if n.get("read") == False and (n.get("phone") == "all" or str(n.get("phone")) == str(phone)):
+            count += 1
+    return count
+
+# ===== PAGE 1: SEE NOTIFICATIONS - LIKE JUMIA =====
+@app.route("/notifications")
+def notifications_page():
+    notifs = _load_json(_NOTIFS_FILE, [])
+    # Mark all as read when opened
+    for n in notifs:
+        n["read"] = True
+    _save_json(_NOTIFS_FILE, notifs)
+    return render_template("notifications.html", notifications=notifs, count=0)
+
+# ===== PAGE 2: ADMIN SEND TO ALL FARMERS =====
+@app.route("/admin/notify", methods=["GET", "POST"])
+def admin_notify_page():
+    if request.method == "POST":
+        title = request.form.get("title")
+        message = request.form.get("message")
+        add_notification_to_all(title, message, "admin")
+        return "<div style='font-family:Arial;padding:30px;text-align:center'><h2>✅ Sent to all farmers!</h2><br><a href=\"/admin/notify\">Send Another</a> | <a href=\"/\">Home</a> | <a href=\"/notifications\">See Notifications</a></div>"
+    return """
+    <div style="font-family:Arial;padding:20px;max-width:500px;margin:auto">
+    <h2>📢 Send To All Farmers</h2>
+    <p style="color:#666">This goes to all farmers who joined and those who will join.</p>
+    <form method="POST">
+    <p>Title:</p><input name="title" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc" placeholder="e.g. Tomato Price Up!" required><br><br>
+    <p>Message:</p><textarea name="message" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;height:100px" placeholder="Type your message..." required></textarea><br><br>
+    <button style="background:#1a9a3d;color:white;border:none;padding:14px;width:100%;border-radius:999px;font-weight:700;font-size:16px">Send To All Farmers</button>
+    </form>
+    <br><a href="/">← Back Home</a>
+    </div>
+    """
+
+# ===== PAGE 3: TEST - Simulate a new farmer joining =====
+@app.route("/test-join")
+def test_join_page():
+    save_new_farmer("Test Farmer", "0700000000", "Kiambu")
+    return "<div style='font-family:Arial;padding:30px;text-align:center'><h2>✅ Test Farmer Saved!</h2><p>Welcome + Reminder + Encouragement sent.</p><br><a href='/notifications'>See Notifications 🔔</a> | <a href='/'>Home</a></div>"
+
+# ===== PAGE 4: REMINDER TO ALL WHO HAVE NOT POSTED =====
+@app.route("/admin/remind-post")
+def admin_remind_post_page():
+    users = _load_json(_USERS_FILE, [])
+    for u in users:
+        if isinstance(u, dict):
+            add_notification(str(u.get("phone")), "⏰ Reminder: Post Your Crop", f"Hello {u.get('name','Farmer')}, remind to post your crop today on FarmerLink. Buyers are waiting near you.", "reminder")
+    return f"<div style='font-family:Arial;padding:30px;text-align:center'><h2>✅ Reminder sent to {len(users)} farmers!</h2><br><a href='/notifications'>See Notifications</a> | <a href='/'>Home</a></div>"
