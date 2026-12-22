@@ -552,18 +552,26 @@ def my_orders():
 
 @app.route('/inbox')
 def inbox():
-    me = session.get('user') or "Guest"
-    h = STYLE
-    h += "<div class='wrap'><h2 style='margin:10px 0'>💬 Inbox</h2>"
-    for u in CHAT_USERS:
-        online = _is_online(u['name'])
-        dot = "<span style='width:14px;height:14px;background:#00d100;border:2px solid white;border-radius:50%;position:absolute;bottom:2px;right:2px;display:block'></span>" if online else "<span style='width:14px;height:14px;background:#999;border:2px solid white;border-radius:50%;position:absolute;bottom:2px;right:2px;display:block'></span>"
-        status = "<span style='color:#00a400;font-size:12px;font-weight:700'>● Active now</span>" if online else "<span style='color:#888;font-size:12px'>● Offline</span>"
-        h += f"<a href='/chat/{u['name']}' style='text-decoration:none;color:#000'><div class='card' style='display:flex;gap:12px;align-items:center'>"
-        h += f"<div style='position:relative'><img src='{u['img']}' style='width:55px;height:55px;border-radius:50%;object-fit:cover'>{dot}</div>"
-        h += f"<div><b>{u['name']}</b> {status}<br><span style='color:#666;font-size:13px'>{u['last']}</span></div></div></a>"
-    h += "<a class='btn' href='/'>← Back Home</a></div>"
-    return render_template_string(h)
+    try:
+        if 'user' not in session:
+            return redirect('/login-page')
+        me = session.get('user')
+        try:
+            members = list(MOCK_USERS.keys())
+        except:
+            members = ['Admin', 'Farmer John', 'Mary']
+        if me in members:
+            members.remove(me)
+        h = STYLE
+        h += "<div class='wrap'><div class='card' style='max-width:600px;padding:0;overflow:hidden'>"
+        h += "<div style='padding:16px'><h2 style='margin:0'>💬 Chats</h2><input placeholder='🔍 Search members...' style='width:100%;padding:10px;border-radius:20px;border:1px solid #ddd;background:#f0f2f5;margin-top:10px'></div>"
+        for m in members:
+            first = m[0].upper()
+            h += f"<a href='/chat/{m}' style='display:flex;align-items:center;gap:12px;padding:12px 16px;text-decoration:none;color:#000;border-top:1px solid #f0f0f0'><div style='width:50px;height:50px;border-radius:50%;background:#1877f2;color:white;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold'>{first}</div><div><div style='font-weight:600'>{m}</div><div style='color:#65676b;font-size:13px'>Tap to chat</div></div></a>"
+        h += "<div style='padding:16px;text-align:center'><a href='/dashboard' class='btn'>Back</a></div></div></div>"
+        return render_template_string(h)
+    except Exception as e:
+        return f"<h2>Inbox Error: {e}</h2><a href='/dashboard'>Go Back</a>"
 
 # ===== FIX TOMATO WITH COW IMAGE - RUN ONCE =====
 @app.route('/fix_tomato_once')
