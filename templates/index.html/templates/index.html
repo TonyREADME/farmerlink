@@ -79,7 +79,8 @@ body { background:#f5f5f5; padding-bottom:90px; }
 </div>
   
 <div class="section"><h2>Fresh Near You</h2><a href="/market">See All ></a></div>
-<div class="scroll-row">
+  <div class="scroll-row">
+    
 <!-- PRODUCT 1 - This will repeat for your real products -->
 {% if products %}
   {% for p in products %}
@@ -110,7 +111,7 @@ body { background:#f5f5f5; padding-bottom:90px; }
     <div class="card-info"><span class="badge">Fresh</span><h3>Bananas</h3><div class="price">KES 120 <span>per kg</span></div><div class="loc">📍 Kisii • 25 km away</div><div class="farm">Farm: Kisii Fresh Co-op</div><div class="stars">★★★★★ (4.9)</div><button class="order-btn">🛒 Add to Order</button></div>
   </div>
 {% endif %}
-  </div>
+</div> 
 <div class="bottom-nav">
   <a href="/" class="active"><span class="nav-icon">🏠</span>Home</a>
   <a href="/"><span class="nav-icon">⊞</span>Categories</a>
@@ -118,5 +119,15 @@ body { background:#f5f5f5; padding-bottom:90px; }
   <a href="/profile"><span class="nav-icon">👤</span>Profile</a>
 </div>
 
+  <script>
+const row = document.querySelector('.scroll-row');
+let dir = 1;
+setInterval(() => {
+  if (!row) return;
+  row.scrollLeft += dir;
+  if (row.scrollLeft + row.clientWidth >= row.scrollWidth) dir = -1;
+  if (row.scrollLeft <= 0) dir = 1;
+}, 30);
+    </script>
 </body>
 </html>
