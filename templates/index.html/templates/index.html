@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FarmerLink - Fresh from Kenyan Farms</title>
+  .scroll-row { display:flex; gap:12px; overflow-x:auto; padding:4px 16px 14px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
+.scroll-row::-webkit-scrollbar { display:none; }
+.scroll-row .card { flex:0 0 170px; margin:0; flex-direction:column; padding:0; overflow:hidden; scroll-snap-align:start; }
+.scroll-row .card img { width:100%; height:130px; border-radius:0; }
+.scroll-row .card-info { padding:10px; }
+.scroll-row .card-info h3 { font-size:16px; }
+.scroll-row .price { font-size:18px; }
+.scroll-row .order-btn { width:100%; height:36px; border-radius:8px; font-size:13px; }
 <style>
 * { margin:0; padding:0; box-sizing:border-box; font-family: -apple-system, Arial, sans-serif; }
 body { background:#f5f5f5; padding-bottom:90px; }
