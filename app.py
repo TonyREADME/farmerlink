@@ -376,16 +376,21 @@ def login():
     return render_template_string(h)
 @app.route('/verify_otp', methods=['POST'])
 def vo():
-    if request.form.get('otp') != session.get('otp'):
-        h = STYLE
-        h += "<div class='wrap'><div class='card'><h2>Wrong OTP</h2>"
-        h += "<a class='btn' href='/login-page'>Try Again</a></div></div>"
-        return render_template_string(h)
-    # OTP correct - log user in
-    session['user'] = session.get('temp')
-    session.pop('otp', None)
-    session['last_notify'] = "Congratulations! You are now a member of FarmerLink. Welcome!"
-    return redirect('/dashboard')
+    try:
+        otp_typed = (request.form.get('otp') or '').strip()
+        otp_real = str(session.get('otp') or '').strip()
+        if otp_typed == '' or otp_typed != otp_real:
+            h = STYLE
+            h += "<div class='wrap'><div class='card'><h2>Wrong OTP</h2>"
+            h += "<p>OTP was: " + otp_real + " - You typed: " + otp_typed + "</p>"
+            h += "<a class='btn' href='/login-page'>Try Again</a></div></div>"
+            return render_template_string(h)
+        session['user'] = session.get('temp') or 'User'
+        session.pop('otp', None)
+        session['last_notify'] = "Congratulations! You are now a member of FarmerLink. Welcome!"
+        return redirect('/dashboard')
+    except Exception as e:
+        return f"<h2>OTP Error: {e}</h2><a href='/login-page'>Go Back</a>"
 @app.route('/dashboard')
 def dash():
     if 'user' not in session:
