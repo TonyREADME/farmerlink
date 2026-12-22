@@ -129,5 +129,20 @@ setInterval(() => {
   if (row.scrollLeft <= 0) dir = 1;
 }, 30);
     </script>
+    <script>
+const row = document.querySelector('.scroll-row');
+let dir = 1;
+setInterval(() => {
+  if (!row) return;
+  row.scrollLeft += dir;
+  if (row.scrollLeft + row.clientWidth >= row.scrollWidth) dir = -1;
+  if (row.scrollLeft <= 0) dir = 1;
+}, 30);
+</script>
+<script>
+setInterval(() => {
+  location.reload();
+}, 30000);
+</script>
 </body>
 </html>
