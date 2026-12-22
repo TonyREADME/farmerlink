@@ -2,9 +2,11 @@ from flask import Flask, request, redirect, session
 from flask import render_template_string, render_template
 import json, os, hashlib, base64, random
 import psycopg2
+from psycopg2.extras import RealDictCursor
+app = Flask(__name__)
 # ===== ONLINE STATUS =====
 import time as _time
-ONLINE_USERS = {}  # name -> last seen time
+ONLINE_USERS = {} 
 
 @app.before_request
 def _track_online():
@@ -13,10 +15,7 @@ def _track_online():
         ONLINE_USERS[me] = _time.time()
 
 def _is_online(name):
-    # Online if seen in last 5 minutes (300 seconds)
     return (_time.time() - ONLINE_USERS.get(name, 0)) < 300
-from psycopg2.extras import RealDictCursor
-app = Flask(__name__)
 app.secret_key = 'farmerlink-2026'
 os.makedirs('data', exist_ok=True)
 os.makedirs('static/uploads', exist_ok=True)
