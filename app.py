@@ -444,4 +444,4 @@ def market():
     h += "<a class='btn' href='/login-page'>I AM A FARMER</a>"
     h += "<a class='btn btn-blue' href='/'>HOME</a></div>"
     h += nav('m')
-    return render_template_string(
+    return render_template_string(h)
