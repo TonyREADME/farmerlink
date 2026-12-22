@@ -4,18 +4,6 @@ import json, os, hashlib, base64, random
 import psycopg2
 from psycopg2.extras import RealDictCursor
 app = Flask(__name__)
-# ===== ONLINE STATUS =====
-import time as _time
-ONLINE_USERS = {} 
-
-@app.before_request
-def _track_online():
-    me = session.get('user')
-    if me:
-        ONLINE_USERS[me] = _time.time()
-
-def _is_online(name):
-    return (_time.time() - ONLINE_USERS.get(name, 0)) < 300
 app.secret_key = 'farmerlink-2026'
 os.makedirs('data', exist_ok=True)
 os.makedirs('static/uploads', exist_ok=True)
