@@ -445,3 +445,195 @@ def market():
     h += "<a class='btn btn-blue' href='/'>HOME</a></div>"
     h += nav('m')
     return render_template_string(h)
+# ===== CONFIG - DEVELOPER COMMISSION =====
+# You are the platform, not the seller. Buyer pays YOU, you keep commission, farmer gets rest.
+PAYBILL = "9188111"
+COMMISSION_RATE = 0.10  # 10% - change to 0.05 for 5% if you want
+
+def calc_commission(total):
+    try:
+        total = float(total or 0)
+    except:
+        total = 0
+    comm = round(total * COMMISSION_RATE)
+    farmer_gets = round(total - comm)
+    return total, comm, farmer_gets
+
+# ===== ORDER FLOW =====
+@app.route('/order/<int:i>')
+def op(i):
+    items = load(DB)
+    if not (0 <= i < len(items)):
+        return redirect('/market')
+    it = items[i]
+    total, comm, farmer_gets = calc_commission(float(it.get('price') or 0) if str(it.get('price','')).replace('.','',1).isdigit() else 0)
+    h = STYLE + "<div class='wrap'><div class='card'><h2>Order " + it.get('item','') + "</h2>"
+    h += "<p>From " + it.get('farmer','') + " - KES " + str(it.get('price','')) + " per " + it.get('unit','Kg') + "</p>"
+    h += "<p class='small'>Platform fee 10% included. Farmer receives KES " + str(farmer_gets) + "</p>"
+    h += "<form action='/place_order/" + str(i) + "' method='post'>"
+    h += "<label>Your Name</label><input name='buyer_name' required>"
+    h += "<label>Your Phone (254...)</label><input name='buyer_phone' required>"
+    h += "<label>Qty</label><input name='want_qty' value='1' required>"
+    h += "<button>PLACE ORDER</button></form></div></div>" + nav('m')
+    return render_template_string(h)
+
+@app.route('/place_order/<int:i>', methods=['POST'])
+def po(i):
+    o = load(ORDERS)
+    o.append({'listing_id': i, 'buyer_name': request.form.get('buyer_name',''), 'buyer_phone': request.form.get('buyer_phone',''), 'qty': request.form.get('want_qty',''), 'status': 'Pending', 'paid': 'Not Paid', 'rating': 0})
+    save(ORDERS, o)
+    # Notification saved for inbox + WhatsApp alert
+    items = load(DB)
+    it = items[i] if 0 <= i < len(items) else {}
+    farmer_phone = cp(it.get('phone',''))
+    session['last_notify'] = "New order: " + str(it.get('item','')) + " from " + request.form.get('buyer_name','') + ". Pay to Paybill " + PAYBILL
+    # Redirect to pay page - new order id is last index
+    return redirect('/pay/' + str(len(o)-1))
+
+@app.route('/pay/<int:oid>')
+def pay(oid):
+    orders = load(ORDERS)
+    items = load(DB)
+    o = orders[oid] if 0 <= oid < len(orders) else {}
+    it = items[o.get('listing_id')] if o.get('listing_id') is not None and 0 <= o.get('listing_id',0) < len(items) else {}
+    try:
+        qty = float(o.get('qty') or 1)
+    except:
+        qty = 1
+    try:
+        unit_price = float(it.get('price') or 0)
+    except:
+        unit_price = 0
+    total, comm, farmer_gets = calc_commission(unit_price * qty)
+    h = STYLE + "<div class='wrap'><div class='card'><h2>💚 Pay with M-PESA</h2>"
+    h += "<p>Secure payment to <b>FarmerLink Platform</b></p>"
+    h += "<p style='font-size:28px'><b>Paybill: " + PAYBILL + "</b><br>Account: <b>ORD-" + str(oid) + "</b><br>Amount: <b>KES " + str(int(total)) + "</b></p>"
+    h += "<p>1. M-PESA > Lipa na M-PESA > Paybill<br>2. Paybill: " + PAYBILL + "<br>3. Account: ORD-" + str(oid) + "<br>4. Amount: KES " + str(int(total)) + "</p>"
+    h += "<p class='small'>Commission (10%): KES " + str(int(comm)) + " | Farmer gets: KES " + str(int(farmer_gets)) + "</p>"
+    h += "<a class='btn' style='background:#25D366' href='/my_orders'>✅ I HAVE PAID - VIEW MY ORDERS</a>"
+    h += "<a class='btn btn-blue' href='https://wa.me/254700000000?text=I have paid ORD-" + str(oid) + " via Paybill " + PAYBILL + "'>📲 Confirm on WhatsApp</a>"
+    h += "</div></div>" + nav('o')
+    return render_template_string(h)
+
+# ===== MY ORDERS + CHAT INBOX + NOTIFICATIONS =====
+@app.route('/my_orders')
+def my_orders():
+    orders = load(ORDERS)
+    items = load(DB)
+    html = STYLE + "<div class='wrap'><h2>📦 My Orders</h2>"
+    # Notification banner
+    if session.get('last_notify'):
+        html += "<div class='card' style='background:#ffe600'><h2>🔔 Notification</h2><p>" + session.pop('last_notify') + "</p></div>"
+    if not orders:
+        html += "<div class='card'><p>No orders yet. Tap ORDER NOW on any product.</p><a class='btn' href='/market'>GO TO MARKET</a></div>"
+    for idx, o in enumerate(orders):
+        it = items[o.get('listing_id')] if o.get('listing_id') is not None and 0 <= o.get('listing_id',0) < len(items) else {}
+        farmer_phone = cp(it.get('phone','')) if it else ''
+        try:
+            total, comm, farmer_gets = calc_commission(float(it.get('price') or 0) * float(o.get('qty') or 1))
+        except:
+            total, comm, farmer_gets = 0, 0, 0
+        html += "<div class='card'><h2>" + str(it.get('item','Product')) + "</h2>"
+        html += "<p>Qty: " + str(o.get('qty')) + " | Total: KES " + str(int(total)) + " | Status: " + str(o.get('status')) + " | Paid: " + str(o.get('paid')) + "</p>"
+        html += "<p>Farmer: " + str(it.get('farmer','')) + " | " + str(it.get('location','')) + "</p>"
+        html += "<div class='contact'><a class='wa' href='https://wa.me/" + farmer_phone + "?text=Hi, about my order for " + str(it.get('item','')) + " (ORD-" + str(idx) + ")'>💬 CHAT FARMER</a>"
+        html += "<a class='call' href='tel:" + str(it.get('phone','')) + "'>CALL</a></div>"
+        html += "<a class='btn' style='background:#0a7a2e' href='/pay/" + str(idx) + "'>💚 PAY WITH M-PESA - Paybill " + PAYBILL + "</a>"
+        html += "<a class='btn btn-blue' href='/inbox'>📩 INBOX</a></div>"
+    html += "<a class='btn' href='/market'>BACK TO MARKET</a></div>" + nav('o')
+    return render_template_string(html)
+
+@app.route('/inbox')
+def inbox():
+    # Inbox = list of orders + chat links. Later we add real in-app chat here.
+    return redirect('/my_orders')
+
+@app.route('/notifications')
+def notifications():
+    h = STYLE + "<div class='wrap'><div class='card'><h2>🔔 Notifications</h2>"
+    h += "<p>You will get alerts via:</p><p>✅ WhatsApp - via Chat button<br>✅ SMS - via CALL/SMS button<br>✅ Email - coming soon (add your email in Profile)<br>✅ In-app - this page</p>"
+    h += "<a class='btn' href='/my_orders'>VIEW MY ORDERS</a></div></div>" + nav('o')
+    return render_template_string(h)
+
+# ===== FIX COW WITH TOMATO IMAGE - RUN ONCE =====
+@app.route('/fix_cow_once')
+def fix_cow():
+    items = load(DB)
+    kept = [x for x in items if x.get('item','').lower().strip() != 'cow']
+    if not DATABASE_URL:
+        save(DB, kept)
+    else:
+        # Postgres: delete only Cow rows
+        c = get_db(); cur = c.cursor()
+        cur.execute("DELETE FROM listings WHERE LOWER(TRIM(item)) = 'cow'")
+        c.commit(); c.close()
+    return f"Fixed! Before: {len(items)} After: {len(kept)} - Only Cow removed. Old data kept. Now DELETE this route."
+
+# ===== MISSING ROUTES THAT CAUSED CRASHES =====
+@app.route('/add', methods=['POST'])
+def add_listing():
+    if 'user' not in session:
+        return redirect('/login-page')
+    u = session['user']
+    items = load(DB)
+    photo = ""
+    if 'photo' in request.files:
+        f = request.files['photo']
+        if f and f.filename:
+            path = 'static/uploads/' + str(random.randint(1000,9999)) + '_' + f.filename
+            f.save(path)
+            photo = path
+    new = {'farmer': u['name'], 'phone': u['phone'], 'location': u['location'], 'country': u['country'], 'type': request.form.get('type','Crop'), 'item': request.form.get('item',''), 'details': request.form.get('details',''), 'qty': request.form.get('qty',''), 'unit': request.form.get('unit','Kg'), 'grade': request.form.get('grade',''), 'harvest': request.form.get('harvest',''), 'price': request.form.get('price',''), 'photo': photo, 'status2': 'Available', 'rating_avg': 'New'}
+    items.append(new)
+    if DATABASE_URL:
+        c = get_db(); cur = c.cursor()
+        cur.execute("INSERT INTO listings (farmer, phone, location, country, type, item, details, qty, price, photo, unit, status2, harvest, grade, rating_avg) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", (new['farmer'], new['phone'], new['location'], new['country'], new['type'], new['item'], new['details'], new['qty'], new['price'], new['photo'], new['unit'], new['status2'], new['harvest'], new['grade'], new['rating_avg']))
+        c.commit(); c.close()
+    else:
+        save(DB, items)
+    return redirect('/dashboard')
+
+@app.route('/delete/<int:i>')
+def delete_listing(i):
+    items = load(DB)
+    if 0 <= i < len(items):
+        del items[i]
+        if DATABASE_URL:
+            c = get_db(); cur = c.cursor()
+            cur.execute("DELETE FROM listings WHERE id = (SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)", (i,))
+            c.commit(); c.close()
+        else:
+            save(DB, items)
+    return redirect('/dashboard')
+
+@app.route('/mark_sold/<int:i>')
+def mark_sold(i):
+    items = load(DB)
+    if 0 <= i < len(items):
+        items[i]['status2'] = 'Sold'
+        if not DATABASE_URL:
+            save(DB, items)
+        else:
+            c = get_db(); cur = c.cursor()
+            cur.execute("UPDATE listings SET status2='Sold' WHERE id = (SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)", (i,))
+            c.commit(); c.close()
+    return redirect('/dashboard')
+
+@app.route('/edit/<int:i>')
+def edit_listing(i):
+    return redirect('/dashboard')
+
+@app.route('/report/<int:i>')
+def report_listing(i):
+    r = load(REPORTS)
+    r.append({'idx': i})
+    save(REPORTS, r)
+    return redirect('/market')
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect('/')
+
+if __name__ == '__main__':
+    app.run(debug=True)
