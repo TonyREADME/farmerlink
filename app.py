@@ -683,5 +683,19 @@ def chat_page(name):
     h += "</div></div>"
     return render_template_string(h)
 
+CHATS = {}
+@app.route('/chat/<name>')
+def chat_page(name):
+    if 'user' not in session:
+        return redirect('/login-page')
+    me = session.get('user')
+    h = STYLE
+    h += f"<div class='wrap'><div class='card'><a href='/inbox'>← Back</a><h2>Chat with {name}</h2><p>You: {me}</p><p style='color:#65676b'>Chat is ready! Type your message below.</p><form method='POST' action='/chat/{name}'><input name='msg' placeholder='Type...' style='width:70%;padding:10px'><button class='btn'>Send</button></form></div></div>"
+    return render_template_string(h)
+
+@app.route('/chat/<name>', methods=['POST'])
+def chat_send(name):
+    return redirect(f'/chat/{name}')
+    
 if __name__ == '__main__':
     app.run(debug=True)
