@@ -653,5 +653,37 @@ def logout():
     session.clear()
     return redirect('/')
 
+# ===== CHAT PAGE =====
+CHATS = {}
+@app.route('/chat/<name>', methods=['GET', 'POST'])
+def chat_page(name):
+    try:
+        if 'user' not in session:
+            return redirect('/login-page')
+        me = session.get('user')
+        key = tuple(sorted([me, name]))
+        if key not in CHATS:
+            CHATS[key] = []
+        if request.method == 'POST':
+            msg = (request.form.get('msg') or '').strip()
+            if msg:
+                CHATS[key].append((me, msg))
+            return redirect(f'/chat/{name}')
+        h = STYLE
+        h += f"<div class='wrap'><div class='card' style='max-width:600px;padding:0;overflow:hidden'>"
+        h += f"<div style='padding:14px;background:#1877f2;color:white;display:flex;align-items:center;gap:10px'><a href='/inbox' style='color:white;text-decoration:none;font-size:20px'>←</a><div style='width:40px;height:40px;border-radius:50%;background:white;color:#1877f2;display:flex;align-items:center;justify-content:center;font-weight:bold'>{name[0].upper()}</div><b>{name}</b></div>"
+        h += "<div style='padding:16px;min-height:300px'>"
+        if not CHATS[key]:
+            h += "<p style='color:#65676b;text-align:center'>No messages yet. Say hello! 👋</p>"
+        for who, txt in CHATS[key]:
+            if who == me:
+                h += f"<div style='text-align:right;margin:6px 0'><span style='background:#1877f2;color:white;padding:8px 12px;border-radius:18px;display:inline-block'>{txt}</span></div>"
+            else:
+                h += f"<div style='margin:6px 0'><b style='font-size:12px'>{who}</b><br><span style='background:#f0f2f5;padding:8px 12px;border-radius:18px;display:inline-block'>{txt}</span></div>"
+        h += "</div>"
+        h += f"<form action='/chat/{name}' method='POST' style='display:flex;gap:8px;padding:12px;border-top:1px solid #eee'><input name='msg' placeholder='Type a message...' required style='flex:1;padding:10px;border-radius:20px;border:1px solid #ddd'><button class='btn' style='border-radius:20px'>Send</button></form>"
+        h += "</div></div>"
+        return render_template_string
+
 if __name__ == '__main__':
     app.run(debug=True)
