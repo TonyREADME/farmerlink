@@ -560,29 +560,32 @@ def my_orders():
 
 @app.route('/inbox')
 def inbox():
-    # Inbox = list of orders + chat links. Later we add real in-app chat here.
-    return redirect('/my_orders')
-
-@app.route('/notifications')
-def notifications():
-    h = STYLE + "<div class='wrap'><div class='card'><h2>🔔 Notifications</h2>"
-    h += "<p>You will get alerts via:</p><p>✅ WhatsApp - via Chat button<br>✅ SMS - via CALL/SMS button<br>✅ Email - coming soon (add your email in Profile)<br>✅ In-app - this page</p>"
-    h += "<a class='btn' href='/my_orders'>VIEW MY ORDERS</a></div></div>" + nav('o')
+    me = session.get('user') or "Guest"
+    h = STYLE
+    h += "<div class='wrap'><h2 style='margin:10px 0'>💬 Inbox</h2>"
+    for u in CHAT_USERS:
+        online = _is_online(u['name'])
+        dot = "<span style='width:14px;height:14px;background:#00d100;border:2px solid white;border-radius:50%;position:absolute;bottom:2px;right:2px;display:block'></span>" if online else "<span style='width:14px;height:14px;background:#999;border:2px solid white;border-radius:50%;position:absolute;bottom:2px;right:2px;display:block'></span>"
+        status = "<span style='color:#00a400;font-size:12px;font-weight:700'>● Active now</span>" if online else "<span style='color:#888;font-size:12px'>● Offline</span>"
+        h += f"<a href='/chat/{u['name']}' style='text-decoration:none;color:#000'><div class='card' style='display:flex;gap:12px;align-items:center'>"
+        h += f"<div style='position:relative'><img src='{u['img']}' style='width:55px;height:55px;border-radius:50%;object-fit:cover'>{dot}</div>"
+        h += f"<div><b>{u['name']}</b> {status}<br><span style='color:#666;font-size:13px'>{u['last']}</span></div></div></a>"
+    h += "<a class='btn' href='/'>← Back Home</a></div>"
     return render_template_string(h)
 
-# ===== FIX COW WITH TOMATO IMAGE - RUN ONCE =====
-@app.route('/fix_cow_once')
-def fix_cow():
+# ===== FIX TOMATO WITH COW IMAGE - RUN ONCE =====
+@app.route('/fix_tomato_once')
+def fix_tomato():
     items = load(DB)
-    kept = [x for x in items if x.get('item','').lower().strip() != 'cow']
+    kept = [x for x in items if x.get('item','').lower().strip() != 'tomato']
     if not DATABASE_URL:
         save(DB, kept)
     else:
-        # Postgres: delete only Cow rows
+        # Postgres: delete only tomato rows
         c = get_db(); cur = c.cursor()
-        cur.execute("DELETE FROM listings WHERE LOWER(TRIM(item)) = 'cow'")
+        cur.execute("DELETE FROM listings WHERE LOWER(TRIM(item)) = 'tomato'")
         c.commit(); c.close()
-    return f"Fixed! Before: {len(items)} After: {len(kept)} - Only Cow removed. Old data kept. Now DELETE this route."
+    return f"Fixed! Before: {len(items)} After: {len(kept)} - Only Tomato removed. Old data kept. Now DELETE this route."
 
 # ===== MISSING ROUTES THAT CAUSED CRASHES =====
 @app.route('/add', methods=['POST'])
