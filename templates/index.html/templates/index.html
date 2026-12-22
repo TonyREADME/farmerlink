@@ -79,9 +79,7 @@ body { background:#f5f5f5; padding-bottom:90px; }
 </div>
   
 <div class="section"><h2>Fresh Near You</h2><a href="/market">See All ></a></div>
-  <div class="scroll-row">
-    
-<!-- PRODUCT 1 - This will repeat for your real products -->
+<div class="scroll-row">
 {% if products %}
   {% for p in products %}
   <div class="card">
@@ -94,24 +92,17 @@ body { background:#f5f5f5; padding-bottom:90px; }
       <div class="farm">Farm: {{ p.farm or 'Local Farm' }}</div>
       <div class="stars">★★★★★ (4.8)</div>
       <a href="/market" class="order-btn" style="text-decoration:none;display:block;text-align:center;">🛒 Add to Order</a>
+    </div>
   </div>
   {% endfor %}
 {% else %}
-  <!-- Sample cards if products not loaded yet - design preview -->
   <div class="card">
-    <img class="profile" src="https://raw.githubusercontent.com/TonyREADME/farmerlink/main/IMG-20261220-WA4330.jpg" alt="Profile">
+    <img src="https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400">
     <div class="card-info"><span class="badge">Fresh</span><h3>Tomatoes</h3><div class="price">KES 120 <span>per kg</span></div><div class="loc">📍 Kiambu • 12 km away</div><div class="farm">Farm: GreenValley Ltd</div><div class="stars">★★★★★ (4.8)</div><button class="order-btn">🛒 Add to Order</button></div>
   </div>
-  <div class="card">
-    <img src="https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?w=400">
-    <div class="card-info"><span class="badge">Fresh</span><h3>Cabbage</h3><div class="price">KES 120 <span>per kg</span></div><div class="loc">📍 Nakuru • 18 km away</div><div class="farm">Farm: Happy Harvest</div><div class="stars">★★★★★ (4.7)</div><button class="order-btn">🛒 Add to Order</button></div>
-  </div>
-  <div class="card">
-    <img src="https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=400">
-    <div class="card-info"><span class="badge">Fresh</span><h3>Bananas</h3><div class="price">KES 120 <span>per kg</span></div><div class="loc">📍 Kisii • 25 km away</div><div class="farm">Farm: Kisii Fresh Co-op</div><div class="stars">★★★★★ (4.9)</div><button class="order-btn">🛒 Add to Order</button></div>
-  </div>
 {% endif %}
-</div> 
+</div>
+
 <div class="bottom-nav">
   <a href="/" class="active"><span class="nav-icon">🏠</span>Home</a>
   <a href="/"><span class="nav-icon">⊞</span>Categories</a>
@@ -119,30 +110,17 @@ body { background:#f5f5f5; padding-bottom:90px; }
   <a href="/profile"><span class="nav-icon">👤</span>Profile</a>
 </div>
 
-  <script>
-const row = document.querySelector('.scroll-row');
-let dir = 1;
-setInterval(() => {
-  if (!row) return;
-  row.scrollLeft += dir;
-  if (row.scrollLeft + row.clientWidth >= row.scrollWidth) dir = -1;
-  if (row.scrollLeft <= 0) dir = 1;
-}, 30);
-    </script>
-    <script>
-const row = document.querySelector('.scroll-row');
-let dir = 1;
-setInterval(() => {
-  if (!row) return;
-  row.scrollLeft += dir;
-  if (row.scrollLeft + row.clientWidth >= row.scrollWidth) dir = -1;
-  if (row.scrollLeft <= 0) dir = 1;
-}, 30);
-</script>
 <script>
+const row = document.querySelector('.scroll-row');
+let dir = 1;
 setInterval(() => {
-  location.reload();
-}, 30000);
+  if (!row) return;
+  row.scrollLeft += dir;
+  if (row.scrollLeft + row.clientWidth >= row.scrollWidth) dir = -1;
+  if (row.scrollLeft <= 0) dir = 1;
+}, 30);
+setInterval(() => { location.reload(); }, 60000);
 </script>
 </body>
 </html>
+   
