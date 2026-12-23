@@ -306,7 +306,7 @@ def home():
         if photo and not photo.startswith('data:') and not photo.startswith('http'):
             photo = '/' + photo
         products.append({'id': idx, 'name': it.get('item',''), 'price': it.get('price',''), 'location': it.get('location',''), 'farm': it.get('farmer',''), 'image': photo or 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400'})
-    return render_template("index.html/templates/index.html", products=products)
+        return render_template("index.html", ...)
 @app.route('/login-page')
 def lp():
     o = ""
