@@ -1,0 +1,32 @@
+﻿# Environment files and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Node.js dependencies and generated output
+**/node_modules/
+**/dist/
+**/dist-server/
+**/coverage/
+**/*.tsbuildinfo
+
+# Private application uploads
+**/private_uploads/
+
+# Python generated files and environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
