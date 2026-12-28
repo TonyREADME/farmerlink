@@ -299,7 +299,7 @@ def set_lang(lg):
     return redirect('/')
 @app.route('/')
 def home():
-    items = load(DB)
+    items = load(DB)[-6:]
     cards = ""
     for idx, it in enumerate(items):
         photo = it.get('photo','')
