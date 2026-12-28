@@ -303,7 +303,9 @@ def home():
     cards = ""
     for idx, it in enumerate(items):
         photo = it.get('photo','')
-        if photo and not photo.startswith('data:') and not photo.startswith('http'):
+                if photo.startswith('data:'):
+            photo = ''
+        elif photo and not photo.startswith('http'):
             photo = '/' + photo
         if not photo:
             photo = 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400'
