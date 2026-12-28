@@ -685,7 +685,7 @@ def chat_page(name):
 
 CHATS = {}
 @app.route('/chat/<name>')
-def chat_page(name):
+def chat_page2(name):
     if 'user' not in session:
         return redirect('/login-page')
     me = session.get('user')
