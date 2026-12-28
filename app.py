@@ -300,13 +300,26 @@ def set_lang(lg):
 @app.route('/')
 def home():
     items = load(DB)
-    products = []
+    grid = ""
     for idx, it in enumerate(items):
         photo = it.get('photo','')
         if photo and not photo.startswith('data:') and not photo.startswith('http'):
             photo = '/' + photo
-        products.append({'id': idx, 'name': it.get('item',''), 'price': it.get('price',''), 'location': it.get('location',''), 'farm': it.get('farmer',''), 'image': photo or 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400'})
-        return redirect('/market')
+        if not photo:
+            photo = 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400'
+        cur = CUR.get(it.get('country','Kenya'),'Ksh')
+        grid += "<a class='p' href='/order/" + str(idx) + "'><img src='" + photo + "'><b>" + it.get('item','') + "</b><span class='pr'>" + cur + " " + it.get('price','') + "</span><small>" + it.get('location','') + "</small></a>"
+    if not grid:
+        grid = "<p style='padding:15px'>No products yet. Be the first farmer to post.</p>"
+    h = "<style>body{font-family:Arial;background:#f1f1f1;margin:0;padding-bottom:80px}.top{background:#0a7a0a;color:#fff;padding:12px;position:sticky;top:0;z-index:9}.top b{font-size:28px}.top b span{color:#ff7a00}.search{background:#fff;border-radius:6px;padding:12px;margin-top:10px;display:flex}.search input{flex:1;border:none;font-size:18px;outline:none}.search button{background:#ff7a00;color:#fff;border:none;padding:10px 18px;border-radius:6px;font-weight:bold}.cats{display:flex;gap:10px;overflow-x:auto;padding:12px;background:#fff}.cats a{min-width:82px;text-align:center;text-decoration:none;color:#222;font-size:15px}.cats div{width:64px;height:64px;margin:auto;border-radius:50%;background:#e8f7e8;display:flex;align-items:center;justify-content:center;font-size:30px}.slider{overflow:hidden;background:#fff}.track{display:flex;gap:10px;width:max-content;animation:move 25s linear infinite;padding:10px}.track img{width:300px;height:150px;object-fit:cover;border-radius:10px}.ad{min-width:300px;height:150px;border-radius:10px;background:linear-gradient(135deg,#ff7a00,#ffb300);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.ad b{font-size:26px}@keyframes move{from{transform:translateX(0)}to{transform:translateX(-50%)}}.flash{background:#ff7a00;color:#fff;padding:12px;font-weight:bold;font-size:20px;margin-top:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.p{background:#fff;border-radius:8px;padding:10px;text-decoration:none;color:#222;display:flex;flex-direction:column;gap:4px}.p img{width:100%;height:150px;object-fit:cover;border-radius:6px}.pr{color:#0a7a0a;font-weight:bold;font-size:19px}.two{display:flex;gap:8px;padding:8px}.two a{flex:1;text-align:center;padding:16px;border-radius:8px;color:#fff;text-decoration:none;font-weight:bold}.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:12px 0;border-top:1px solid #ddd}.bottomnav a{text-decoration:none;color:#555;font-size:15px;text-align:center}.bottomnav a.active{color:#ff7a00;font-weight:bold}</style>"
+    h += "<div class='top'><b>Farmer<span>Link</span></b><div class='search'><form action='/market' method='get' style='display:flex;flex:1'><input name='search' placeholder='Search maize, tomatoes, milk...'><button>SEARCH</button></form></div></div>"
+    h += "<div class='cats'><a href='/market?search=maize'><div>🌽</div>Maize</a><a href='/market?search=tomato'><div>🍅</div>Tomatoes</a><a href='/market?search=milk'><div>🥛</div>Milk</a><a href='/market?search=egg'><div>🥚</div>Eggs</a><a href='/market?search=chicken'><div>🐔</div>Chicken</a><a href='/market?search=banana'><div>🍌</div>Bananas</a><a href='/market'><div>🛒</div>All</a></div>"
+    h += "<div class='slider'><div class='track'><img src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=700'><div class='ad'><b>YOUR COMPANY HERE</b><span>Advertise to Farmers</span></div><img src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=700'><img src='https://images.unsplash.com/photo-1560493676-04071c5f467b?w=700'><img src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=700'><div class='ad'><b>YOUR COMPANY HERE</b><span>Advertise to Farmers</span></div><img src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=700'><img src='https://images.unsplash.com/photo-1560493676-04071c5f467b?w=700'></div></div>"
+    h += "<div class='two'><a style='background:#0a7a0a' href='/login-page'>I AM A FARMER</a><a style='background:#ff7a00' href='/market'>I AM A BUYER</a></div>"
+    h += "<div class='flash'>⚡ Fresh From Farmers Today</div>"
+    h += "<div class='grid'>" + grid + "</div>"
+    h += nav('h')
+    return render_template_string(h)
 @app.route('/login-page')
 def lp():
     o = ""
