@@ -297,17 +297,11 @@ def card(it, i, can=False, order=True):
 def set_lang(lg):
     session['lang'] = lg
     return redirect('/')
-@app.route('/')
-def home():
-    # Fresh Near You = newest products added by farmers
-    fresh_products = Product.query.order_by(Product.id.desc()).limit(6).all()
-
-    # Top selling = products with highest sales
-    top_products = Product.query.order_by(Product.sales_count.desc()).limit(6).all()
-
+    fresh_products = []
+    top_products = []
     return render_template('index.html',
-                           fresh_products = []
-                           top_products = [])
+                           fresh_products=fresh_products,
+                           top_products=top_products)
 @app.route('/notifications')
 def notifications():
     msg = session.get('last_notify', 'Welcome to FarmerLink! Post your crop today and start selling.')
