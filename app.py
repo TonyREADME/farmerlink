@@ -212,26 +212,22 @@ def delete_all_once():
  else:
   for p in [DB,USERS,ORDERS,REPORTS]: save(p,[])
  session.clear(); return "All old farmer data deleted. <a href='/'>Go Home</a>"
- ADMIN_KEY='Tony2026'  # change this to your secret CIO key
+ ADMIN_KEY='Tony2026'
 @app.route('/cio')
 def cio():
  if request.args.get('key')!=ADMIN_KEY: return 'Wrong CIO key'
- items=load(DB); orders=load(ORDERS)
- h=STYLE+"<div class='header'><h1>👑 CIO Admin</h1><p>Delete sold or fake products</p></div><div class='wrap'>"
- h+="<p><b>Farmers products: "+str(len(items))+" | Orders: "+str(len(orders))+"</b></p>"
+ items=load(DB)
+ h=STYLE+"<div class='header'><h1>CIO Admin</h1><p>Delete sold or fake</p></div><div class='wrap'>"
  for i,it in enumerate(items):
-  h+=card(it,i,False,False)
-  h+="<a class='btn del' href='/cio_delete/"+str(i)+"?key="+ADMIN_KEY+"'>🗑 DELETE THIS PRODUCT</a>"
-  h+="<a class='btn btn-orange' href='/cio_sold/"+str(i)+"?key="+ADMIN_KEY+"'>✅ MARK AS SOLD</a>"
- return render_template_string(h+"</div>"+nav('h'))
+  h+="<div class='card'><h2>"+str(it.get('item',''))+"</h2><p>"+str(it.get('farmer',''))+" | "+str(it.get('phone',''))+"<br>"+str(it.get('location',''))+" | Ksh "+str(it.get('price',''))+"<br>Status: "+str(it.get('status2','Available'))+"</p>"
+  h+="<a class='btn del' href='/cio_delete/"+str(i)+"?key="+ADMIN_KEY+"'>DELETE THIS PRODUCT</a>"
+  h+="<a class='btn btn-orange' href='/cio_sold/"+str(i)+"?key="+ADMIN_KEY+"'>MARK AS SOLD</a></div>"
+ return render_template_string(h+"</div>")
 @app.route('/cio_delete/<int:i>')
 def cio_delete(i):
  if request.args.get('key')!=ADMIN_KEY: return 'Wrong CIO key'
  if DATABASE_URL:
   c=get_db(); cur=c.cursor(); cur.execute("DELETE FROM listings WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
- else:
-  items=load(DB)
-  if 0<=i<len(items): del items[i]; save(DB,items)
  return redirect('/cio?key='+ADMIN_KEY)
 @app.route('/cio_sold/<int:i>')
 def cio_sold(i):
