@@ -306,8 +306,8 @@ def home():
     top_products = Product.query.order_by(Product.sales_count.desc()).limit(6).all()
 
     return render_template('index.html',
-                           fresh_products=fresh_products,
-                           top_products=top_products)
+                           fresh_products = []
+                           top_products = [])
 @app.route('/notifications')
 def notifications():
     msg = session.get('last_notify', 'Welcome to FarmerLink! Post your crop today and start selling.')
