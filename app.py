@@ -76,7 +76,7 @@ def card(it,i,can=False,order=True):
   h+="<div class='contact'><a class='call' href='tel:"+str(it.get('phone',''))+"'>CALL</a><a class='wa' href='https://wa.me/"+cp(it.get('phone',''))+"'>WHATSAPP</a><a class='sms' href='sms:"+str(it.get('phone',''))+"'>SMS</a></div>"
   if order: h+="<a class='btn btn-orange' href='/order/"+str(i)+"'>ORDER NOW</a>"
  if can: h+="<a class='btn del' href='/delete/"+str(i)+"'>DELETE</a><a class='small-link' href='/mark_sold/"+str(i)+"'>Mark Sold</a>"
- return h+"<a class='report' href='/report/"+str(i)+"'>Report If Fake</a></div>"
+ return h+"<a class='report' href='/report/"+str(i)+"'>Report</a></div>"
 @app.route('/')
 def home():
  items=load(DB); orders=load(ORDERS); fresh=[i for i in range(len(items)-1,-1,-1) if items[i].get('status2')!='Sold'][:10]
