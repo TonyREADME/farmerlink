@@ -324,6 +324,10 @@ def home():
     h += "<div class='section green'><div class='shead'><b>Top selling items</b><a class='arrow' href='/market'>→</a></div><div class='grid'>" + cards + "</div></div>"
     h += "<div class='bottomnav'><a class='active' href='/'><i>🏠</i>Home</a><a href='/market'><i>▦</i>Categories</a><a href='/my_orders'><i>🛒</i>Cart</a><a href='/notifications'><i>♡</i>Wishlist</a><a href='/login-page'><i>👤</i>Account</a></div>"
     return render_template_string(h)
+    @app.route('/clear-old-123')
+def clear_old():
+    save(DB, [])
+    return "Old products removed. <a href='/'>Go Home</a>"
 @app.route('/notifications')
 def notifications():
     msg = session.get('last_notify', 'Welcome to FarmerLink! Post your crop today and start selling.')
