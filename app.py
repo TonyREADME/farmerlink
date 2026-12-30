@@ -5,6 +5,7 @@ app=Flask(__name__); app.secret_key='farmerlink-2026'
 os.makedirs('data',exist_ok=True); os.makedirs('static/uploads',exist_ok=True)
 DB='data/listings.json'; USERS='data/users.json'; ORDERS='data/orders.json'; REPORTS='data/reports.json'
 DATABASE_URL=os.environ.get('DATABASE_URL'); PAYBILL='9188111'; COMMISSION_RATE=0.02
+ADMIN_KEY='Tony2026'
 def get_db(): return psycopg2.connect(DATABASE_URL,cursor_factory=RealDictCursor)
 def init_db():
  if not DATABASE_URL: return
