@@ -299,31 +299,15 @@ def set_lang(lg):
     return redirect('/')
 @app.route('/')
 def home():
-    items = list(enumerate(load(DB)))[::-1][:6]
-    cards = ""
-    for idx, it in items:
-        if it.get('sold'):
-            continue
-        photo = it.get('photo','')
-        if photo.startswith('data:'):
-            photo = ''
-        elif photo and not photo.startswith('http'):
-            photo = '/' + photo
-        if not photo:
-            photo = 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=500'
-        cur = CUR.get(it.get('country','Kenya'),'KSh')
-        cards += "<div class='pcard'><a href='/order/" + str(idx) + "'><img src='" + photo + "'></a><a class='plus' href='/order/" + str(idx) + "'>+</a><div class='pname'>" + it.get('item','') + "</div><div class='price'>" + cur + " " + it.get('price','') + "</div><div class='loc'>📍 " + it.get('location','') + " <span class='off'>Fresh</span></div></div>"
-    if not cards:
-        cards = "<div class='pcard'><div class='pname'>No products yet</div><div class='loc'>Be the first farmer to post.</div></div>"
-    h = "<style>body{font-family:Arial;background:#f1f1f1;margin:0;padding-bottom:110px}.top{background:#fff;padding:16px}.trow{display:flex;justify-content:space-between;align-items:center}.logo{font-size:38px;font-weight:900;color:#065f1a}.logo span{color:#ff7a00}.bell{position:relative;font-size:38px;text-decoration:none}.badge{position:absolute;top:-6px;right:-8px;background:#ff7a00;color:#fff;font-size:16px;font-weight:bold;width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center}.search{background:#eee;border-radius:40px;padding:8px 10px;margin-top:16px;display:flex;align-items:center}.search input{flex:1;border:none;background:transparent;font-size:25px;padding:12px;outline:none}.search button{background:#0a9a2a;color:#fff;border:none;width:58px;height:58px;border-radius:50%;font-size:26px}.slider{overflow:hidden;background:#fff;padding:6px 0 14px}.track{display:flex;gap:12px;width:max-content;animation:move 25s linear infinite;padding:0 14px}.track img{width:88vw;height:210px;object-fit:cover;border-radius:20px}.ad{min-width:88vw;height:210px;border-radius:20px;background:linear-gradient(135deg,#ff7a00,#ffb300);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:22px}.ad b{font-size:36px}@keyframes move{from{transform:translateX(0)}to{transform:translateX(-50%)}}.dots{text-align:center;font-size:22px;letter-spacing:8px}.section{margin:16px;border-radius:24px;padding:18px}.orange{background:#ff8a00}.green{background:#dff5e6}.shead{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:16px}.green .shead{color:#008a4b}.shead b{font-size:36px}.arrow{background:#fff;color:#ff8a00;border-radius:30px;padding:8px 28px;font-size:30px;text-decoration:none}.green .arrow{background:#009a4b;color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pcard{background:#fff;border-radius:20px;padding:12px;position:relative}.pcard img{width:100%;height:230px;object-fit:cover;border-radius:14px}.plus{position:absolute;top:18px;right:18px;background:#222;color:#fff;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;text-decoration:none}.pname{font-size:25px;margin-top:12px;line-height:1.25}.price{font-size:32px;font-weight:900;margin-top:8px}.loc{font-size:20px;color:#555;margin-top:6px}.off{background:#0a9a2a;color:#fff;padding:4px 10px;border-radius:8px;font-weight:bold}.three{display:flex;gap:10px;padding:0 16px}.three a{flex:1;text-align:center;padding:18px 6px;border-radius:16px;text-decoration:none;font-weight:900;font-size:21px}.shop{background:#0a9a2a;color:#fff}.orders{background:#fff;color:#065f1a}.sell{background:#dff2d8;color:#065f1a}.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:12px 0 16px;border-top:1px solid #ddd;z-index:99}.bottomnav a{text-decoration:none;color:#333;font-size:19px;text-align:center}.bottomnav a i{display:block;font-size:34px;font-style:normal}.bottomnav a.active{color:#ff7a00;font-weight:900}</style>"
-    h += "<div class='top'><div class='trow'><div class='logo'>🌿 Farmer<span>Link</span></div><a class='bell' href='/notifications'>🔔<span class='badge'>3</span></a></div>"
-    h += "<div class='search'><form action='/market' method='get' style='display:flex;flex:1;align-items:center'><input name='search' placeholder='🔍 Search on FarmerLink'><button>›</button></form></div></div>"
-    h += "<div class='slider'><div class='track'><img src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=800'><div class='ad'><b>YOUR COMPANY HERE</b><span>Advertise to Farmers</span></div><img src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=800'><img src='https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=800'><div class='ad'><b>YOUR COMPANY HERE</b><span>Advertise to Farmers</span></div><img src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=800'></div><div class='dots'>○ ○ ● ○ ○ ○</div></div>"
-    h += "<div class='three'><a class='shop' href='/market'>🛒 Shop Now</a><a class='orders' href='/my_orders'>📋 My Orders</a><a class='sell' href='/login-page'>🌱 Sell Produce</a></div>"
-    h += "<div class='section orange'><div class='shead'><b>Fresh Near You</b><a class='arrow' href='/market'>→</a></div><div class='grid'>" + cards + "</div></div>"
-    h += "<div class='section green'><div class='shead'><b>Top selling items</b><a class='arrow' href='/market'>→</a></div><div class='grid'>" + cards + "</div></div>"
-    h += "<div class='bottomnav'><a class='active' href='/'><i>🏠</i>Home</a><a href='/market'><i>▦</i>Categories</a><a href='/my_orders'><i>🛒</i>Cart</a><a href='/notifications'><i>♡</i>Wishlist</a><a href='/login-page'><i>👤</i>Account</a></div>"
-    return render_template_string(h)
+    # Fresh Near You = newest products added by farmers
+    fresh_products = Product.query.order_by(Product.id.desc()).limit(6).all()
+
+    # Top selling = products with highest sales
+    top_products = Product.query.order_by(Product.sales_count.desc()).limit(6).all()
+
+    return render_template('index.html',
+                           fresh_products=fresh_products,
+                           top_products=top_products)
 @app.route('/notifications')
 def notifications():
     msg = session.get('last_notify', 'Welcome to FarmerLink! Post your crop today and start selling.')
