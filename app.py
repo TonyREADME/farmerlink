@@ -207,7 +207,7 @@ def logout(): session.clear(); return redirect('/')
 def delete_all_once():
  if request.args.get('key')!='farmerlink-2026': return 'Wrong key'
  if DATABASE_URL:
-    c=get_db(); cur=c.cursor()
+  c=get_db(); cur=c.cursor()
   for t in ['orders','reports','listings','users']: cur.execute("DELETE FROM "+t)
   c.commit(); c.close()
  else:
