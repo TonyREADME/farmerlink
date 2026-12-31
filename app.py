@@ -213,9 +213,16 @@ def delete_all_once():
  else:
   for p in [DB,USERS,ORDERS,REPORTS]: save(p,[])
  session.clear(); return "All old farmer data deleted. <a href='/'>Go Home</a>"
+@app.route('/icon-<int:s>.png')
+def icon(s):
+ import zlib,struct
+ raw=b''.join(b'\x00'+b'\x0a\x7a\x0a'*s for _ in range(s))
+ def chunk(t,d): return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+ png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',s,s,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b'')
+ return png,200,{'Content-Type':'image/png'}
 @app.route('/manifest.json')
 def manifest():
-    return app.response_class('{"name":"FarmerLink","short_name":"FarmerLink","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#0a6a1a","icons":[{"src":"/static/uploads/tonny.jpg","sizes":"512x512","type":"image/jpeg","purpose":"any"}]}',mimetype='application/json')
+ return {"name":"FarmerLink","short_name":"FarmerLink","start_url":"/","scope":"/","display":"standalone","background_color":"#ffffff","theme_color":"#0a6a1a","icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
 @app.route('/sw.js')
 def sw():
     return app.response_class("self.addEventListener('fetch',function(e){});",mimetype='application/javascript')
