@@ -213,6 +213,23 @@ def delete_all_once():
  else:
   for p in [DB,USERS,ORDERS,REPORTS]: save(p,[])
  session.clear(); return "All old farmer data deleted. <a href='/'>Go Home</a>"
+ @app.route('/manifest.json')
+def manifest():
+    return app.response_class('{"name":"FarmerLink","short_name":"FarmerLink","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#0a6a1a","icons":[{"src":"/static/uploads/tonny.jpg","sizes":"512x512","type":"image/jpeg","purpose":"any"}]}',mimetype='application/json')
+@app.route('/sw.js')
+def sw():
+    return app.response_class("self.addEventListener('fetch',function(e){});",mimetype='application/javascript')
+@app.after_request
+def add_pwa(r):
+    if r.content_type and 'text/html' in r.content_type:
+        try:
+            h=r.get_data(as_text=True)
+            if 'manifest.json' not in h:
+                h=h.replace('</style>',"</style><link rel='manifest' href='/manifest.json'><meta name='theme-color' content='#0a6a1a'><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}</script>",1)
+                r.set_data(h)
+        except:
+            pass
+    return r
  ADMIN_KEY='Tony2026'
 VISITS={'count':0}
 @app.before_request
