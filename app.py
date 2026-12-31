@@ -216,7 +216,14 @@ def delete_all_once():
 @app.route('/icon-<int:s>.png')
 def icon(s):
  import zlib,struct
- raw=b''.join(b'\x00'+b'\x0a\x7a\x0a'*s for _ in range(s))
+ def px(x,y):
+  for cx,cy,r,c in [(0.35,0.34,0.16,b'\x2e\xcc\x71'),(0.55,0.28,0.18,b'\x27\xae\x60'),(0.70,0.36,0.14,b'\xff\x88\x00')]:
+   if (x/s-cx)**2+(y/s-cy)**2<r*r: return c
+  if s*0.42<y<s*0.52 and s*0.20<x<s*0.80: return b'\xff\x88\x00'
+  if s*0.52<y<s*0.80 and s*(0.20+(y/s-0.52)*0.35)<x<s*(0.80-(y/s-0.52)*0.35):
+   return b'\xff\xff\xff' if int(x/(s*0.09))%2==0 else b'\xff\x88\x00'
+  return b'\x0a\x7a\x0a'
+ raw=b''.join(b'\x00'+b''.join(px(x,y) for x in range(s)) for y in range(s))
  def chunk(t,d): return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
  png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',s,s,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b'')
  return png,200,{'Content-Type':'image/png'}
