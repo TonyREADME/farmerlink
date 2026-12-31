@@ -213,38 +213,46 @@ def delete_all_once():
  else:
   for p in [DB,USERS,ORDERS,REPORTS]: save(p,[])
  session.clear(); return "All old farmer data deleted. <a href='/'>Go Home</a>"
-ADMIN_KEY='Tony2026'
+ ADMIN_KEY='Tony2026'
 VISITS={'count':0}
 @app.before_request
 def count_visit():
- if request.path=='/': VISITS['count']+=1
+    if request.path=='/':
+        VISITS['count']+=1
 @app.route('/ceo')
 def ceo():
- if request.args.get('key')!=ADMIN_KEY: return 'Wrong CEO key'
-  users=load(USERS); items=load(DB)
- try: orders=load(ORDERS)
- except: orders=[]
- sold=len([x for x in items if x.get('status2')=='Sold'])
- h=STYLE+"<div class='header'><h1>CEO Admin</h1><p>Farmers: "+str(len(users))+" | Listings: "+str(len(items))+" | Sold: "+str(sold)+" | Orders: "+str(len(orders))+" | Visits: "+str(VISITS['count'])+"</p></div><div class='wrap'>"
- h+="<div class='card'><h2>All Farmers Using App</h2>"
- for i,u in enumerate(users,1):
-  h+="<p>"+str(i)+". "+str(u.get('name',''))+" - "+str(u.get('phone',''))+" - "+str(u.get('location',''))+", "+str(u.get('country',''))+"</p>"
- h+="</div><h2>Delete Sold or Fake</h2>"
- for i,it in enumerate(items):
-  h+="<div class='card'><h2>"+str(it.get('item',''))+"</h2><p>"+str(it.get('farmer',''))+" | "+str(it.get('phone',''))+"<br>"+str(it.get('location',''))+" | Ksh "+str(it.get('price',''))+"<br>Status: "+str(it.get('status2','Available'))+"</p>"
-  h+="<a class='btn del' href='/ceo_delete/"+str(i)+"?key="+ADMIN_KEY+"'>DELETE THIS PRODUCT</a>"
-  h+="<a class='btn btn-orange' href='/ceo_sold/"+str(i)+"?key="+ADMIN_KEY+"'>MARK AS SOLD</a></div>"
- return render_template_string(h+"</div>")
+    if request.args.get('key')!=ADMIN_KEY:
+        return 'Wrong CEO key'
+    users=load(USERS)
+    items=load(DB)
+    try:
+        orders=load(ORDERS)
+    except:
+        orders=[]
+    sold=len([x for x in items if x.get('status2')=='Sold'])
+    h=STYLE+"<div class='header'><h1>CEO Admin</h1><p>Farmers: "+str(len(users))+" | Listings: "+str(len(items))+" | Sold: "+str(sold)+" | Orders: "+str(len(orders))+" | Visits: "+str(VISITS['count'])+"</p></div><div class='wrap'>"
+    h+="<div class='card'><h2>All Farmers Using App</h2>"
+    for i,u in enumerate(users,1):
+        h+="<p>"+str(i)+". "+str(u.get('name',''))+" - "+str(u.get('phone',''))+" - "+str(u.get('location',''))+", "+str(u.get('country',''))+"</p>"
+    h+="</div><h2>Delete Sold or Fake</h2>"
+    for i,it in enumerate(items):
+        h+="<div class='card'><h2>"+str(it.get('item',''))+"</h2><p>"+str(it.get('farmer',''))+" | "+str(it.get('phone',''))+"<br>"+str(it.get('location',''))+" | Ksh "+str(it.get('price',''))+"<br>Status: "+str(it.get('status2','Available'))+"</p>"
+        h+="<a class='btn del' href='/ceo_delete/"+str(i)+"?key="+ADMIN_KEY+"'>DELETE THIS PRODUCT</a>"
+        h+="<a class='btn btn-orange' href='/ceo_sold/"+str(i)+"?key="+ADMIN_KEY+"'>MARK AS SOLD</a></div>"
+    return render_template_string(h+"</div>")
 @app.route('/ceo_delete/<int:i>')
 def ceo_delete(i):
- if request.args.get('key')!=ADMIN_KEY: return 'Wrong CEO key'
- if DATABASE_URL:
-  c=get_db(); cur=c.cursor(); cur.execute("DELETE FROM listings WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
- return redirect('/ceo?key='+ADMIN_KEY)
+    if request.args.get('key')!=ADMIN_KEY:
+        return 'Wrong CEO key'
+    if DATABASE_URL:
+        c=get_db(); cur=c.cursor(); cur.execute("DELETE FROM listings WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
+    return redirect('/ceo?key='+ADMIN_KEY)
 @app.route('/ceo_sold/<int:i>')
 def ceo_sold(i):
- if request.args.get('key')!=ADMIN_KEY: return 'Wrong CEO key'
- if DATABASE_URL:
-  c=get_db(); cur=c.cursor(); cur.execute("UPDATE listings SET status2='Sold' WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
- return redirect('/ceo?key='+ADMIN_KEY)
-if __name__=='__main__': app.run(debug=True) 
+    if request.args.get('key')!=ADMIN_KEY:
+        return 'Wrong CEO key'
+    if DATABASE_URL:
+        c=get_db(); cur=c.cursor(); cur.execute("UPDATE listings SET status2='Sold' WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
+    return redirect('/ceo?key='+ADMIN_KEY)
+if __name__=='__main__':
+    app.run(debug=True)
