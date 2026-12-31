@@ -230,7 +230,7 @@ def add_pwa(r):
         except:
             pass
     return r
- ADMIN_KEY='Tony2026'
+ADMIN_KEY='Tony2026'
 VISITS={'count':0}
 @app.before_request
 def count_visit():
