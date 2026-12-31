@@ -207,13 +207,13 @@ def logout(): session.clear(); return redirect('/')
 def delete_all_once():
  if request.args.get('key')!='farmerlink-2026': return 'Wrong key'
  if DATABASE_URL:
-  c=get_db(); cur=c.cursor()
+    c=get_db(); cur=c.cursor()
   for t in ['orders','reports','listings','users']: cur.execute("DELETE FROM "+t)
   c.commit(); c.close()
  else:
   for p in [DB,USERS,ORDERS,REPORTS]: save(p,[])
  session.clear(); return "All old farmer data deleted. <a href='/'>Go Home</a>"
- @app.route('/manifest.json')
+@app.route('/manifest.json')
 def manifest():
     return app.response_class('{"name":"FarmerLink","short_name":"FarmerLink","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#0a6a1a","icons":[{"src":"/static/uploads/tonny.jpg","sizes":"512x512","type":"image/jpeg","purpose":"any"}]}',mimetype='application/json')
 @app.route('/sw.js')
