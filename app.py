@@ -213,12 +213,21 @@ def delete_all_once():
  else:
   for p in [DB,USERS,ORDERS,REPORTS]: save(p,[])
  session.clear(); return "All old farmer data deleted. <a href='/'>Go Home</a>"
- ADMIN_KEY='Tony2026'
+ADMIN_KEY='Tony2026'
+VISITS={'count':0}
+@app.before_request
+def count_visit():
+ if request.path=='/': VISITS['count']+=1
 @app.route('/ceo')
 def ceo():
  if request.args.get('key')!=ADMIN_KEY: return 'Wrong CEO key'
- items=load(DB)
- h=STYLE+"<div class='header'><h1>CEO Admin</h1><p>Delete sold or fake</p></div><div class='wrap'>"
+ users=load(USERS,[]); items=load(DB,[]); orders=load(ORDERS,[])
+ sold=len([x for x in items if x.get('status2')=='Sold'])
+ h=STYLE+"<div class='header'><h1>CEO Admin</h1><p>Farmers: "+str(len(users))+" | Listings: "+str(len(items))+" | Sold: "+str(sold)+" | Orders: "+str(len(orders))+" | Visits: "+str(VISITS['count'])+"</p></div><div class='wrap'>"
+ h+="<div class='card'><h2>All Farmers Using App</h2>"
+ for i,u in enumerate(users,1):
+  h+="<p>"+str(i)+". "+str(u.get('name',''))+" - "+str(u.get('phone',''))+" - "+str(u.get('location',''))+", "+str(u.get('country',''))+"</p>"
+ h+="</div><h2>Delete Sold or Fake</h2>"
  for i,it in enumerate(items):
   h+="<div class='card'><h2>"+str(it.get('item',''))+"</h2><p>"+str(it.get('farmer',''))+" | "+str(it.get('phone',''))+"<br>"+str(it.get('location',''))+" | Ksh "+str(it.get('price',''))+"<br>Status: "+str(it.get('status2','Available'))+"</p>"
   h+="<a class='btn del' href='/ceo_delete/"+str(i)+"?key="+ADMIN_KEY+"'>DELETE THIS PRODUCT</a>"
@@ -236,34 +245,4 @@ def ceo_sold(i):
  if DATABASE_URL:
   c=get_db(); cur=c.cursor(); cur.execute("UPDATE listings SET status2='Sold' WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
  return redirect('/ceo?key='+ADMIN_KEY)
- VISITS={'count':0}
-
-@app.before_request
-def count_visit():
-    if request.path=='/':
-        VISITS['count']+=1
-
-@app.route('/ceo')
-def ceo():
-    if request.args.get('key')!=ADMIN_KEY:
-        return "Access Denied - Wrong CEO Key",403
-    users=load(USERS,[])
-    items=load(DB,[])
-    orders=load(ORDERS,[])
-    available=len([x for x in items if x.get('status2','Available')=='Available'])
-    sold=len([x for x in items if x.get('status2')=='Sold'])
-    html=STYLE+"<div class='wrap'><div class='card'>"
-    html+="<h2>CEO Dashboard - FarmerLink</h2>"
-    html+="<p>Registered Farmers: <b>"+str(len(users))+"</b></p>"
-    html+="<p>Total Listings: <b>"+str(len(items))+"</b></p>"
-    html+="<p>Available: <b>"+str(available)+"</b> | Sold: <b>"+str(sold)+"</b></p>"
-    html+="<p>Total Orders: <b>"+str(len(orders))+"</b></p>"
-    html+="<p>Home Visits Since Restart: <b>"+str(VISITS['count'])+"</b></p>"
-    html+="<h2>All Farmers Using App</h2>"
-    if not users:
-        html+="<p>No farmers registered yet.</p>"
-    for i,u in enumerate(users,1):
-        html+="<p>"+str(i)+". "+str(u.get('name',''))+" - "+str(u.get('phone',''))+" - "+str(u.get('location',''))+", "+str(u.get('country',''))+"</p>"
-    html+="</div></div>"
-    return render_template_string(html)
-if __name__=='__main__': app.run(debug=True)
+if __name__=='__main__': app.run(debug=True) 
