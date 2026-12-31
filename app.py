@@ -47,7 +47,7 @@ def cp(p):
  p=''.join(filter(str.isdigit,str(p or ''))); return '254'+p[1:] if p.startswith('0') else p
 C=["Kenya","Uganda","Tanzania","Nigeria","Ghana","South Africa","Ethiopia","Rwanda","India","USA","UK","Other"]
 CUR={"Kenya":"Ksh","Uganda":"UGX","Tanzania":"TZS","Nigeria":"NGN","Ghana":"GHS","South Africa":"ZAR","Ethiopia":"ETB","Rwanda":"RWF","India":"INR","USA":"USD","UK":"GBP","Other":"USD"}
-STYLE="""<style>body{font-family:Arial;background:#f2f7f2;margin:0;padding-bottom:100px}
+STYLE="""<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0a7a0a"><title>FarmerLink</title><style>
 .header{background:linear-gradient(135deg,#0a7a0a,#2ecc71);color:#fff;padding:28px 15px;text-align:center;border-radius:0 0 30px 30px;border-bottom:10px solid #ff8800}
 .header h1{font-size:54px;margin:0;font-weight:900}.header p{font-size:26px}.wrap{padding:18px}
 .card{background:#fff;border-radius:20px;padding:24px;margin:18px 0}h2{font-size:34px;color:#0a7a0a;border-left:10px solid #ff8800;padding-left:12px}
