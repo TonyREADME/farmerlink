@@ -214,26 +214,26 @@ def delete_all_once():
   for p in [DB,USERS,ORDERS,REPORTS]: save(p,[])
  session.clear(); return "All old farmer data deleted. <a href='/'>Go Home</a>"
  ADMIN_KEY='Tony2026'
-@app.route('/cio')
-def cio():
- if request.args.get('key')!=ADMIN_KEY: return 'Wrong CIO key'
+@app.route('/ceo')
+def ceo():
+ if request.args.get('key')!=ADMIN_KEY: return 'Wrong CEO key'
  items=load(DB)
- h=STYLE+"<div class='header'><h1>CIO Admin</h1><p>Delete sold or fake</p></div><div class='wrap'>"
+ h=STYLE+"<div class='header'><h1>CEO Admin</h1><p>Delete sold or fake</p></div><div class='wrap'>"
  for i,it in enumerate(items):
   h+="<div class='card'><h2>"+str(it.get('item',''))+"</h2><p>"+str(it.get('farmer',''))+" | "+str(it.get('phone',''))+"<br>"+str(it.get('location',''))+" | Ksh "+str(it.get('price',''))+"<br>Status: "+str(it.get('status2','Available'))+"</p>"
-  h+="<a class='btn del' href='/cio_delete/"+str(i)+"?key="+ADMIN_KEY+"'>DELETE THIS PRODUCT</a>"
-  h+="<a class='btn btn-orange' href='/cio_sold/"+str(i)+"?key="+ADMIN_KEY+"'>MARK AS SOLD</a></div>"
+  h+="<a class='btn del' href='/ceo_delete/"+str(i)+"?key="+ADMIN_KEY+"'>DELETE THIS PRODUCT</a>"
+  h+="<a class='btn btn-orange' href='/ceo_sold/"+str(i)+"?key="+ADMIN_KEY+"'>MARK AS SOLD</a></div>"
  return render_template_string(h+"</div>")
-@app.route('/cio_delete/<int:i>')
-def cio_delete(i):
- if request.args.get('key')!=ADMIN_KEY: return 'Wrong CIO key'
+@app.route('/ceo_delete/<int:i>')
+def ceo_delete(i):
+ if request.args.get('key')!=ADMIN_KEY: return 'Wrong CEO key'
  if DATABASE_URL:
   c=get_db(); cur=c.cursor(); cur.execute("DELETE FROM listings WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
- return redirect('/cio?key='+ADMIN_KEY)
-@app.route('/cio_sold/<int:i>')
-def cio_sold(i):
- if request.args.get('key')!=ADMIN_KEY: return 'Wrong CIO key'
+ return redirect('/ceo?key='+ADMIN_KEY)
+@app.route('/ceo_sold/<int:i>')
+def ceo_sold(i):
+ if request.args.get('key')!=ADMIN_KEY: return 'Wrong CEO key'
  if DATABASE_URL:
   c=get_db(); cur=c.cursor(); cur.execute("UPDATE listings SET status2='Sold' WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
- return redirect('/cio?key='+ADMIN_KEY)
+ return redirect('/ceo?key='+ADMIN_KEY)
 if __name__=='__main__': app.run(debug=True)
