@@ -221,7 +221,9 @@ def count_visit():
 @app.route('/ceo')
 def ceo():
  if request.args.get('key')!=ADMIN_KEY: return 'Wrong CEO key'
- users=load(USERS,[]); items=load(DB,[]); orders=load(ORDERS,[])
+  users=load(USERS); items=load(DB)
+ try: orders=load(ORDERS)
+ except: orders=[]
  sold=len([x for x in items if x.get('status2')=='Sold'])
  h=STYLE+"<div class='header'><h1>CEO Admin</h1><p>Farmers: "+str(len(users))+" | Listings: "+str(len(items))+" | Sold: "+str(sold)+" | Orders: "+str(len(orders))+" | Visits: "+str(VISITS['count'])+"</p></div><div class='wrap'>"
  h+="<div class='card'><h2>All Farmers Using App</h2>"
