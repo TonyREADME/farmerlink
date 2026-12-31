@@ -236,4 +236,34 @@ def ceo_sold(i):
  if DATABASE_URL:
   c=get_db(); cur=c.cursor(); cur.execute("UPDATE listings SET status2='Sold' WHERE id=(SELECT id FROM listings ORDER BY id ASC LIMIT 1 OFFSET %s)",(i,)); c.commit(); c.close()
  return redirect('/ceo?key='+ADMIN_KEY)
+ VISITS={'count':0}
+
+@app.before_request
+def count_visit():
+    if request.path=='/':
+        VISITS['count']+=1
+
+@app.route('/ceo')
+def ceo():
+    if request.args.get('key')!=ADMIN_KEY:
+        return "Access Denied - Wrong CEO Key",403
+    users=load(USERS,[])
+    items=load(DB,[])
+    orders=load(ORDERS,[])
+    available=len([x for x in items if x.get('status2','Available')=='Available'])
+    sold=len([x for x in items if x.get('status2')=='Sold'])
+    html=STYLE+"<div class='wrap'><div class='card'>"
+    html+="<h2>CEO Dashboard - FarmerLink</h2>"
+    html+="<p>Registered Farmers: <b>"+str(len(users))+"</b></p>"
+    html+="<p>Total Listings: <b>"+str(len(items))+"</b></p>"
+    html+="<p>Available: <b>"+str(available)+"</b> | Sold: <b>"+str(sold)+"</b></p>"
+    html+="<p>Total Orders: <b>"+str(len(orders))+"</b></p>"
+    html+="<p>Home Visits Since Restart: <b>"+str(VISITS['count'])+"</b></p>"
+    html+="<h2>All Farmers Using App</h2>"
+    if not users:
+        html+="<p>No farmers registered yet.</p>"
+    for i,u in enumerate(users,1):
+        html+="<p>"+str(i)+". "+str(u.get('name',''))+" - "+str(u.get('phone',''))+" - "+str(u.get('location',''))+", "+str(u.get('country',''))+"</p>"
+    html+="</div></div>"
+    return render_template_string(html)
 if __name__=='__main__': app.run(debug=True)
