@@ -155,7 +155,7 @@ def op(i):
 def po(i):
  o=load(ORDERS); o.append({'listing_id':i,'buyer_name':request.form.get('buyer_name',''),'buyer_phone':request.form.get('buyer_phone',''),'qty':request.form.get('want_qty','1'),'status':'Pending','paid':'Not Paid','rating':0}); save(ORDERS,o)
  items=load(DB); session['last_notify']="New order: "+str(items[i].get('item','') if 0<=i<len(items) else '')
- return redirect('/pay/'+str(len(o)-1)
+ return redirect('/pay/'+str(len(o)-1))
 @app.route('/pay/<int:oid>')
 def pay(oid):
     orders = load(ORDERS)
