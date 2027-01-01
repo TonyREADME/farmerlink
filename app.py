@@ -155,15 +155,67 @@ def op(i):
 def po(i):
  o=load(ORDERS); o.append({'listing_id':i,'buyer_name':request.form.get('buyer_name',''),'buyer_phone':request.form.get('buyer_phone',''),'qty':request.form.get('want_qty','1'),'status':'Pending','paid':'Not Paid','rating':0}); save(ORDERS,o)
  items=load(DB); session['last_notify']="New order: "+str(items[i].get('item','') if 0<=i<len(items) else '')
- return redirect('/pay/'+str(len(o)-1))
+ return redirect('/pay/'+str(len(o)-1)
 @app.route('/pay/<int:oid>')
 def pay(oid):
- orders=load(ORDERS); items=load(DB); o=orders[oid] if 0<=oid<len(orders) else {}
- it=items[o['listing_id']] if o.get('listing_id') is not None and 0<=o['listing_id']<len(items) else {}
- try: total=float(it.get('price') or 0)*float(o.get('qty') or 1)
- except: total=0
- farmer=round(total-round(total*COMMISSION_RATE))
- return render_template_string(STYLE+"<div class='wrap'><div class='card'><h2>💚 Pay with M-PESA</h2><p><b>Paybill: "+PAYBILL+"</b><br>Account: <b>ORD-"+str(oid)+"</b><br>Amount: <b>KES "+str(int(total))+"</b></p><p class='small'>Farmer gets: KES "+str(farmer)+"</p><a class='btn' href='/my_orders'>✅ I HAVE PAID</a></div></div>"+nav('o'))
+    orders = load(ORDERS)
+    items = load(DB)
+    o = orders[oid] if 0 <= oid < len(orders) else {}
+    it = items[o['listing_id']] if o.get('listing_id') is not None and 0 <= o['listing_id'] < len(items) else {}
+    try:
+        total = int(float(it.get('price') or 0) * float(o.get('qty') or 1))
+    except:
+        total = 0
+    h = STYLE
+    h += "<div class='header'><h1>FarmerLink</h1><p>Fresh From Farmers</p></div>"
+    h += "<div class='wrap'><div class='card' style='text-align:center'>"
+    h += "<div style='font-size:70px'>🌱</div>"
+    h += "<h2 style='border:none;text-align:center'>Pay KES " + str(total) + "</h2>"
+    h += "<p>Choose <b style='color:green'>Safaricom M-PESA</b> or <b style='color:red'>Airtel Money</b><br>on the next page.<br>You will get a PIN prompt.</p>"
+    h += "<form action='/pay_prompt/" + str(oid) + "' method='post'>"
+    h += "<label style='text-align:left;display:block'>Your Phone</label>"
+    h += "<input name='phone' value='" + str(o.get('buyer_phone', '')) + "' placeholder='0712 345 678' required>"
+    h += "<button>📲 SEND PIN PROMPT<br>M-PESA / AIRTEL</button>"
+    h += "</form>"
+    h += "<p class='small'>Or manual: Paybill <b>" + PAYBILL + "</b><br>Account <b>ORD-" + str(oid) + "</b></p>"
+    h += "<a class='btn btn-orange' href='/my_orders'>✅ I HAVE PAID</a>"
+    h += "</div></div>"
+    return render_template_string(h + nav('o'))
+
+@app.route('/pay_prompt/<int:oid>', methods=['POST'])
+def pay_prompt(oid):
+    orders = load(ORDERS)
+    items = load(DB)
+    o = orders[oid]
+    it = items[o['listing_id']]
+    try:
+        total = float(it.get('price') or 0) * float(o.get('qty') or 1)
+    except:
+        total = 0
+    base = 'https://pay.pesapal.com/v3/api'
+    r = requests.post(base + '/Auth/RequestToken', json={
+        'consumer_key': os.environ.get('PESAPAL_KEY'),
+        'consumer_secret': os.environ.get('PESAPAL_SECRET')
+    }).json()
+    token = r.get('token')
+    if not token:
+        return 'Pesapal keys missing or wrong in Render: ' + str(r)
+    order = {
+        'id': 'ORD-' + str(oid) + '-' + uuid.uuid4().hex[:6],
+        'currency': 'KES',
+        'amount': total,
+        'description': 'FarmerLink ' + str(it.get('item', '')),
+        'callback_url': request.host_url + 'my_orders',
+        'notification_id': os.environ.get('PESAPAL_IPN_ID'),
+        'billing_address': {
+            'phone_number': cp(request.form.get('phone', '')),
+            'first_name': o.get('buyer_name', 'Buyer')
+        }
+    }
+    r = requests.post(base + '/Transactions/SubmitOrderRequest', json=order, headers={'Authorization': 'Bearer ' + token}).json()
+    if r.get('redirect_url'):
+        return redirect(r['redirect_url'])
+    return 'Payment error: ' + str(r)
 @app.route('/my_orders')
 def my_orders():
  orders=load(ORDERS); items=load(DB); h=STYLE+"<div class='wrap'><h2>📦 My Orders</h2>"
