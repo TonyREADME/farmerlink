@@ -1,5 +1,5 @@
 from flask import Flask, request, redirect, session, render_template_string
-import json, os, hashlib, random, psycopg2
+import json, os, hashlib, random, psycopg2, requests, uuid
 from psycopg2.extras import RealDictCursor
 app=Flask(__name__); app.secret_key='farmerlink-2026'
 os.makedirs('data',exist_ok=True); os.makedirs('static/uploads',exist_ok=True)
